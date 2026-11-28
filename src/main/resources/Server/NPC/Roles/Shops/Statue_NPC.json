@@ -1,6 +1,6 @@
 {
   "Type": "Generic",
-  "StartState": "Idle",
+  "NameTranslationKey": "server.npcRoles.Statue_NPC.name",
   "Appearance": "Player",
   "MaxHealth": 100,
   "Invulnerable": true,

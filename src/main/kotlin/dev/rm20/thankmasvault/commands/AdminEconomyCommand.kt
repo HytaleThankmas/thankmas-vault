@@ -7,7 +7,6 @@ import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes
 import com.hypixel.hytale.server.core.command.system.basecommands.AbstractCommandCollection
 import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProvider
 import com.hypixel.hytale.server.core.universe.PlayerRef
-import com.hypixel.hytale.server.worldgen.climate.ClimateType.color
 import dev.rm20.thankmasvault.economy.EconomyAPI
 import dev.rm20.thankmasvault.economy.WalletComponent
 import java.util.concurrent.CompletableFuture

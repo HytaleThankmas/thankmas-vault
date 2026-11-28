@@ -5,17 +5,24 @@ import com.hypixel.hytale.component.AddReason
 import com.hypixel.hytale.component.Holder
 import com.hypixel.hytale.component.RemoveReason
 import com.hypixel.hytale.component.Store
+import com.hypixel.hytale.component.dependency.Dependency
+import com.hypixel.hytale.component.dependency.Order
+import com.hypixel.hytale.component.dependency.SystemDependency
 import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.component.system.HolderSystem
 import com.hypixel.hytale.protocol.InteractionType
 import com.hypixel.hytale.server.core.modules.entity.component.Interactable
 import com.hypixel.hytale.server.core.modules.interaction.Interactions
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import com.hypixel.hytale.server.npc.systems.RoleBuilderSystem
 import dev.rm20.thankmasvault.npc.VaultNpcComponent
 
 class NpcLoadSystem : HolderSystem<EntityStore>() {
 
     override fun getQuery(): Query<EntityStore> = VaultNpcComponent.componentType
+
+    override fun getDependencies(): Set<Dependency<EntityStore>> =
+        setOf(SystemDependency(Order.AFTER, RoleBuilderSystem::class.java))
 
     override fun onEntityAdd(
         holder: Holder<EntityStore>,

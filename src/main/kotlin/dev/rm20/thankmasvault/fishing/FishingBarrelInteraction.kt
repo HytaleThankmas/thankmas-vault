@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack
 import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction
 import com.hypixel.hytale.server.core.universe.world.World
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import org.joml.Vector3i
 import javax.annotation.Nonnull
@@ -30,6 +31,7 @@ class FishingBarrelInteraction(id: String) : SimpleBlockInteraction(id) {
         @Nonnull type: InteractionType,
         @Nonnull context: InteractionContext,
         @Nullable itemInHand: ItemStack?,
+        @Nonnull chunkGrid: ChunkGrid,
         @Nonnull targetBlock: Vector3i,
         @Nonnull cooldownHandler: CooldownHandler
     ) {
@@ -42,6 +44,7 @@ class FishingBarrelInteraction(id: String) : SimpleBlockInteraction(id) {
         @Nonnull context: InteractionContext,
         @Nullable itemInHand: ItemStack?,
         @Nonnull world: World,
+        @Nonnull chunkGrid: ChunkGrid,
         @Nonnull targetBlock: Vector3i
     ) {
         context.state.state = context.serverState.state

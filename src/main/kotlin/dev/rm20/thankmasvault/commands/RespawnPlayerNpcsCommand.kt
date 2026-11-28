@@ -32,7 +32,7 @@ import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.hypixel.hytale.server.npc.NPCPlugin
-import com.hypixel.hytale.server.npc.entities.NPCEntity
+import com.hypixel.hytale.server.npc.components.NPCComponent
 import dev.hardaway.wardrobe.impl.player.PlayerWardrobeComponent
 import dev.rm20.thankmasvault.npc.NpcNameplateHelper
 import dev.rm20.thankmasvault.npc.VaultNpcComponent
@@ -80,7 +80,7 @@ class RespawnPlayerNpcsCommand : AbstractPlayerCommand(
         val targetFilter = if (nameArg.provided(context)) nameArg.get(context).trim() else null
         val filterAll = targetFilter.isNullOrBlank() || targetFilter.equals("all", ignoreCase = true)
 
-        val npcCompType = NPCEntity.getComponentType()
+        val npcCompType = NPCComponent.getComponentType()
         val query = if (npcCompType != null) {
             Query.or(
                 PlayerNpcComponent.componentType, VaultNpcComponent.componentType, npcCompType

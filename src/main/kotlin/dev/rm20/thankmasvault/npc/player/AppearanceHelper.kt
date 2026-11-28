@@ -30,7 +30,7 @@ import com.hypixel.hytale.server.core.modules.interaction.Interactions
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.hypixel.hytale.server.npc.NPCPlugin
-import com.hypixel.hytale.server.npc.entities.NPCEntity
+import com.hypixel.hytale.server.npc.components.NPCComponent
 import com.hypixel.hytale.server.npc.role.support.StateSupport
 import com.hypixel.hytale.server.npc.systems.RoleChangeSystem
 import dev.hardaway.wardrobe.impl.player.PlayerWardrobeComponent
@@ -131,6 +131,7 @@ object AppearanceHelper {
                     currentModel.light,
                     currentModel.particles,
                     currentModel.trails,
+                    currentModel.blockCollisionEffects,
                     currentModel.physicsValues,
                     currentModel.detailBoxes,
                     currentModel.phobia,
@@ -290,7 +291,7 @@ object AppearanceHelper {
             return true
         }
 
-        val npcComponentType = NPCEntity.getComponentType()
+        val npcComponentType = NPCComponent.getComponentType()
         if (npcComponentType != null) {
             val npcEntity = store.getComponent(ref, npcComponentType)
             if (npcEntity != null) {
@@ -328,7 +329,7 @@ object AppearanceHelper {
             return true
         }
 
-        val npcComponentType = NPCEntity.getComponentType()
+        val npcComponentType = NPCComponent.getComponentType()
         if (npcComponentType != null) {
             val npcEntity = holder.getComponent(npcComponentType)
             if (npcEntity != null) {
@@ -356,7 +357,7 @@ object AppearanceHelper {
         val vaultComp = store.getComponent(ref, VaultNpcComponent.componentType)
         if (vaultComp != null && vaultComp.isStatue) return true
 
-        val npcCompType = NPCEntity.getComponentType()
+        val npcCompType = NPCComponent.getComponentType()
         if (npcCompType != null) {
             val npcEntity = store.getComponent(ref, npcCompType)
             if (npcEntity != null) {
@@ -384,7 +385,7 @@ object AppearanceHelper {
         val vaultComp = holder.getComponent(VaultNpcComponent.componentType)
         if (vaultComp != null && vaultComp.isStatue) return true
 
-        val npcCompType = NPCEntity.getComponentType()
+        val npcCompType = NPCComponent.getComponentType()
         if (npcCompType != null) {
             val npcEntity = holder.getComponent(npcCompType)
             if (npcEntity != null) {
@@ -453,7 +454,7 @@ object AppearanceHelper {
         }
 
         // Restore active NPC role if it was set to Statue_NPC
-        val npcCompType = NPCEntity.getComponentType()
+        val npcCompType = NPCComponent.getComponentType()
         if (npcCompType != null) {
             val npcEntity = store.getComponent(ref, npcCompType)
             if (npcEntity != null && npcEntity.roleName?.contains("Statue", ignoreCase = true) == true) {
@@ -489,7 +490,7 @@ object AppearanceHelper {
     fun enforceStatueState(ref: Ref<EntityStore>, store: Store<EntityStore>, overlayName: String? = "stone") {
         if (!ref.isValid) return
 
-        val npcCompType = NPCEntity.getComponentType()
+        val npcCompType = NPCComponent.getComponentType()
         if (npcCompType != null) {
             val npcEntity = store.getComponent(ref, npcCompType)
             if (npcEntity != null) {
@@ -1102,6 +1103,7 @@ object AppearanceHelper {
             baseModel.light,
             baseModel.particles,
             baseModel.trails,
+            baseModel.blockCollisionEffects,
             baseModel.physicsValues,
             baseModel.detailBoxes,
             baseModel.phobia,
@@ -1439,7 +1441,7 @@ object AppearanceHelper {
                     headRot.rotation.set(0f, transform.rotation.yaw(), 0f)
                 }
 
-                val npcCompType = NPCEntity.getComponentType()
+                val npcCompType = NPCComponent.getComponentType()
                 if (npcCompType != null) {
                     val npcEntity = holder.getComponent(npcCompType)
                     if (npcEntity != null) {
@@ -1448,10 +1450,9 @@ object AppearanceHelper {
                         if (statueRoleIdx == AssetMapWithIndexes.NOT_FOUND) {
                             statueRoleIdx = npcPlugin.getIndex("Shops/Statue_NPC")
                         }
-                        if (statueRoleIdx != AssetMapWithIndexes.NOT_FOUND) {
+                        if (statueRoleIdx != AssetMapWithIndexes.NOT_FOUND && npcEntity.role == null) {
                             npcEntity.setRoleIndex(statueRoleIdx)
                             npcEntity.setRoleName(npcPlugin.getName(statueRoleIdx))
-                            npcEntity.setRole(null)
                         }
                     }
                 }

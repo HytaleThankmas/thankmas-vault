@@ -27,7 +27,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import com.hypixel.hytale.server.npc.entities.NPCEntity
+import com.hypixel.hytale.server.npc.components.NPCComponent
 import com.hypixel.hytale.server.npc.util.IAnnotatedComponent
 import com.hypixel.hytale.server.npc.util.IAnnotatedComponentCollection
 import dev.rm20.thankmasvault.npc.player.AppearanceHelper
@@ -274,7 +274,7 @@ class NpcManagerPage(
         allNpcs.clear()
         displayedNpcs.clear()
 
-        val npcCompType = NPCEntity.getComponentType()
+        val npcCompType = NPCComponent.getComponentType()
         val query = if (npcCompType != null) {
             Query.or(
                 PlayerNpcComponent.componentType, VaultNpcComponent.componentType, npcCompType
