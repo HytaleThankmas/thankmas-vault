@@ -33,7 +33,7 @@ import com.hypixel.hytale.server.npc.NPCPlugin
 import com.hypixel.hytale.server.npc.entities.NPCEntity
 import com.hypixel.hytale.server.npc.role.support.StateSupport
 import com.hypixel.hytale.server.npc.systems.RoleChangeSystem
-import dev.hardaway.wardrobe.impl.player.PlayerWardrobeComponent
+import com.melodicalbuild.clothier.impl.player.PlayerClothierComponent
 import dev.rm20.thankmasvault.assets.PoseAsset
 import dev.rm20.thankmasvault.npc.VaultNpcComponent
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -1058,7 +1058,7 @@ object AppearanceHelper {
             )
         }
 
-        // Attachments: if custom attachments were saved (e.g. from Wardrobe or custom models), use them;
+        // Attachments: if custom attachments were saved (e.g. from Clothier or custom models), use them;
         // otherwise default to the attachments created by CosmeticsModule from the skin.
         val finalAttachments = if (baseFromSkin != null && baseModel.attachments != null && baseModel.attachments.isNotEmpty()) {
             baseModel.attachments
@@ -1122,12 +1122,12 @@ object AppearanceHelper {
         val playerModelComp = playerStore.getComponent(playerRef, ModelComponent.getComponentType())
         val playerModel = playerModelComp?.model
 
-        val wardrobeCompType = try {
-            PlayerWardrobeComponent.getComponentType()
+        val clothierCompType = try {
+            PlayerClothierComponent.getComponentType()
         } catch (_: Throwable) {
             null
         }
-        val playerWardrobe = if (wardrobeCompType != null) playerStore.getComponent(playerRef, wardrobeCompType) else null
+        val playerClothier = if (clothierCompType != null) playerStore.getComponent(playerRef, clothierCompType) else null
 
         if (playerSkin == null && playerModel == null) {
             return false
@@ -1170,9 +1170,9 @@ object AppearanceHelper {
                 store.putComponent(npcRef, PersistentModel.getComponentType(), PersistentModel(modelToApply.toReference()))
             }
 
-            if (wardrobeCompType != null && playerWardrobe != null) {
+            if (clothierCompType != null && playerClothier != null) {
                 try {
-                    store.putComponent(npcRef, wardrobeCompType, playerWardrobe.clone()!!)
+                    store.putComponent(npcRef, clothierCompType, playerClothier.clone()!!)
                 } catch (_: Throwable) {
                 }
             }

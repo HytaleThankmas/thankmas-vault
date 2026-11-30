@@ -22,7 +22,7 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import dev.hardaway.wardrobe.impl.player.PlayerWardrobeComponent
+import com.melodicalbuild.clothier.impl.player.PlayerClothierComponent
 import dev.rm20.thankmasvault.assets.ShopItemAsset
 import dev.rm20.thankmasvault.assets.VaultShopAsset
 import dev.rm20.thankmasvault.economy.EconomyAPI
@@ -136,26 +136,26 @@ class ShopPage(
         commandBuilder.set("#PlayerBalance.Text", "$balance Coins")
         commandBuilder.clear("#ItemsGrid")
 
-        val wardrobe = runCatching { store.ensureAndGetComponent(ref, PlayerWardrobeComponent.getComponentType()) }.getOrNull()
+        val clothier = runCatching { store.ensureAndGetComponent(ref, PlayerClothierComponent.getComponentType()) }.getOrNull()
 
         displayedItems = computeDisplayedItems(ref, store)
         val items = displayedItems
         val firstItem = items.firstOrNull()
         if (firstItem != null && currentHoveredSelector == null) {
-            updateItemInfoPreview(commandBuilder, firstItem, wardrobe, store)
+            updateItemInfoPreview(commandBuilder, firstItem, clothier, store)
         }
 
         for (i in items.indices) {
             val item = items[i]
             val selector = "#ItemsGrid[$i]"
             val name = item.resolveName()
-            val isOwned = item.isCosmetic && wardrobe?.isUnlocked(item.resolvedCosmeticId) == true
+            val isOwned = item.isCosmetic && clothier?.isUnlocked(item.resolvedCosmeticId) == true
             val reqNpc = item.getEffectiveRequiredPlayerNpc()
             val isLockedByNpc = reqNpc != null && !PlayerNpcAPI.hasInteracted(playerRef, store, reqNpc)
             val npcDisplayName = if (isLockedByNpc) getRequiredNpcDisplayName(reqNpc) else null
 
             if (currentHoveredSelector == selector) {
-                updateItemInfoPreview(commandBuilder, item, wardrobe, store)
+                updateItemInfoPreview(commandBuilder, item, clothier, store)
             }
             commandBuilder.append("#ItemsGrid", "Shop/ShopItemCard.ui")
 
@@ -233,11 +233,11 @@ class ShopPage(
     private fun updateItemInfoPreview(
         commandBuilder: UICommandBuilder,
         item: ShopItemAsset,
-        wardrobe: PlayerWardrobeComponent?,
+        clothier: PlayerClothierComponent?,
         store: Store<EntityStore>? = null
     ) {
         val name = item.resolveName()
-        val isOwned = item.isCosmetic && wardrobe?.isUnlocked(item.resolvedCosmeticId) == true
+        val isOwned = item.isCosmetic && clothier?.isUnlocked(item.resolvedCosmeticId) == true
         val reqNpc = item.getEffectiveRequiredPlayerNpc()
         val isLockedByNpc = reqNpc != null && (store == null || !PlayerNpcAPI.hasInteracted(playerRef, store, reqNpc))
 
@@ -308,13 +308,13 @@ class ShopPage(
 
         if (item.isCosmetic) {
             val cosmeticId = item.resolvedCosmeticId
-            val wardrobe = runCatching { store.ensureAndGetComponent(ref, PlayerWardrobeComponent.getComponentType()) }.getOrNull()
-            if (wardrobe == null) {
-                playerRef.sendMessage(Message.raw("Wardrobe plugin is not available!"))
+            val clothier = runCatching { store.ensureAndGetComponent(ref, PlayerClothierComponent.getComponentType()) }.getOrNull()
+            if (clothier == null) {
+                playerRef.sendMessage(Message.raw("Clothier plugin is not available!"))
                 return
             }
 
-            if (wardrobe.isUnlocked(cosmeticId)) {
+            if (clothier.isUnlocked(cosmeticId)) {
                 playerRef.sendMessage(Message.raw("You already own this cosmetic!"))
                 return
             }
@@ -324,10 +324,10 @@ class ShopPage(
                 return
             }
 
-            val unlocked = wardrobe.unlockCosmetic(cosmeticId)
+            val unlocked = clothier.unlockCosmetic(cosmeticId)
             val cosmeticName = item.resolveName()
             if (unlocked) {
-                playerRef.sendMessage(Message.raw("Unlocked cosmetic: $cosmeticName! Open /wardrobe to equip it."))
+                playerRef.sendMessage(Message.raw("Unlocked cosmetic: $cosmeticName! Open /clothier to equip it."))
             } else {
                 playerRef.sendMessage(Message.raw("Unlocked cosmetic: $cosmeticName."))
             }
@@ -374,7 +374,7 @@ class ShopPage(
         if (isDismissed || !data.selector.startsWith("#ItemsGrid")) return
         val commandBuilder = UICommandBuilder()
         val item = displayedItems.getOrNull(data.itemIndex) ?: return
-        val wardrobe = runCatching { store.ensureAndGetComponent(ref, PlayerWardrobeComponent.getComponentType()) }.getOrNull()
+        val clothier = runCatching { store.ensureAndGetComponent(ref, PlayerClothierComponent.getComponentType()) }.getOrNull()
 
         if (currentHoveredSelector != null && currentHoveredSelector != data.selector) {
             commandBuilder.set("$currentHoveredSelector #CardBorder.Background", "#14202c")
@@ -382,7 +382,7 @@ class ShopPage(
         }
         currentHoveredSelector = data.selector
 
-        updateItemInfoPreview(commandBuilder, item, wardrobe, store)
+        updateItemInfoPreview(commandBuilder, item, clothier, store)
 
         // move button slightly to the right
         if (data.selector.isNotEmpty()) {

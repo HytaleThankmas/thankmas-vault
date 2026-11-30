@@ -8,7 +8,7 @@ import com.hypixel.hytale.codec.schema.config.Schema
 import com.hypixel.hytale.codec.util.RawJsonReader
 import com.hypixel.hytale.codec.validation.ValidatableCodec
 import com.hypixel.hytale.codec.validation.ValidatorCache
-import dev.hardaway.wardrobe.impl.cosmetic.CosmeticAsset
+import com.melodicalbuild.clothier.impl.cosmetic.CosmeticAsset
 import org.bson.BsonValue
 
 object CosmeticCodec : Codec<String>, ValidatableCodec<String> {
