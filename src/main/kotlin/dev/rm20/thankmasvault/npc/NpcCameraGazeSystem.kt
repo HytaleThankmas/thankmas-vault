@@ -24,7 +24,6 @@ import java.util.function.BiConsumer
 class NpcCameraGazeSystem : TickingSystem<EntityStore>() {
 
     companion object {
-        private const val CHECK_INTERVAL_TICKS = 10
         private const val MAX_TURN_RAD: Float = (150.0 * (Math.PI / 180.0)).toFloat()
         private const val DEFAULT_EYE_HEIGHT: Double = 1.6
 
@@ -47,20 +46,15 @@ class NpcCameraGazeSystem : TickingSystem<EntityStore>() {
         )
     }
 
-    private var tickCounter = 0
-
     override fun getDependencies(): Set<Dependency<EntityStore>> = dependencies
 
     override fun tick(dt: Float, systemIndex: Int, store: Store<EntityStore>) {
-        val phase = Math.floorMod(tickCounter++, CHECK_INTERVAL_TICKS)
-
         store.forEachChunk(query, BiConsumer { chunk, _ ->
             val size = chunk.size()
 
             for (i in 0 until size) {
                 val ref = chunk.getReferenceTo(i)
                 if (!ref.isValid) continue
-                if (Math.floorMod(ref.index, CHECK_INTERVAL_TICKS) != phase) continue
                 if (AppearanceHelper.isStatue(ref, store)) {
                     val transform = chunk.getComponent(i, TRANSFORM_TYPE)
                     val headRotation = chunk.getComponent(i, HEAD_ROT_TYPE)
