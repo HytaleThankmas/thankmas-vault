@@ -10,7 +10,9 @@ class PlayerNpcEntry(
     @SerialName("DisplayName")
     var displayName: String? = null,
     @SerialName("Icon")
-    var icon: String? = null
+    var icon: String? = null,
+    @SerialName("Coords")
+    var coords: String? = null
 ) {
     fun getEffectiveDisplayName(): String = displayName?.ifBlank { null } ?: name
 }

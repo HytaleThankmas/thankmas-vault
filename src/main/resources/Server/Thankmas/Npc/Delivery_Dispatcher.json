@@ -1,0 +1,101 @@
+{
+  "Dialogues": {
+    "StartNode": "start",
+    "Nodes": {
+      "start": {
+        "Content": [
+          {
+            "Subtitle": "We need help delivering these presents! Will you help us?"
+          },
+          {
+            "Subtitle": "Ready to deliver another Thankmas gift?"
+          }
+        ],
+        "Choices": [
+          {
+            "Title": "See Gifts",
+            "Action": "delivery:open",
+            "Icon": "Container"
+          },
+          {
+            "Title": "How To",
+            "Next": "howto",
+            "Icon": "Question"
+          },
+          {
+            "Title": "Goodbye",
+            "Action": "close",
+            "Icon": "Doors"
+          }
+        ]
+      },
+      "active": {
+        "Content": [
+          {
+            "Subtitle": "You already have an active parcel! Go deliver it, or manage it below."
+          }
+        ],
+        "Choices": [
+          {
+            "Title": "Inspect Active Parcel",
+            "Action": "delivery:inspect",
+            "Icon": "Container"
+          },
+          {
+            "Title": "Stop Active Parcel",
+            "Action": "delivery:stop",
+            "Icon": "Doors"
+          },
+          {
+            "Title": "How To",
+            "Next": "howto_active",
+            "Icon": "Question"
+          },
+          {
+            "Title": "Goodbye",
+            "Action": "close",
+            "Icon": "Doors"
+          }
+        ]
+      },
+      "howto": {
+        "Content": [
+          {
+            "Subtitle": "Pick a gift to start your route! Deliver it by hand or launch it at the recipient to get points and coins. The harder it is to find and get to a recipient the more bonus points you get."
+          }
+        ],
+        "Choices": [
+          {
+            "Title": "Back",
+            "Next": "start",
+            "Icon": "Speach"
+          },
+          {
+            "Title": "Goodbye",
+            "Action": "close",
+            "Icon": "Doors"
+          }
+        ]
+      },
+      "howto_active": {
+        "Content": [
+          {
+            "Subtitle": "Pick a gift to start your route! Deliver it by hand or launch it at the recipient to get points and coins. The harder it is to find and get to a recipient the more bonus points you get."
+          }
+        ],
+        "Choices": [
+          {
+            "Title": "Back",
+            "Next": "active",
+            "Icon": "Speach"
+          },
+          {
+            "Title": "Goodbye",
+            "Action": "close",
+            "Icon": "Doors"
+          }
+        ]
+      }
+    }
+  }
+}

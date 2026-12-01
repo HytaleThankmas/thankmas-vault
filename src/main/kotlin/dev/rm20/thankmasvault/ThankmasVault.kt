@@ -9,6 +9,7 @@ import dev.rm20.thankmasvault.assets.registerAssets
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction
 import dev.rm20.thankmasvault.fishing.FishingBarrelInteraction
+import dev.rm20.thankmasvault.npc.dialogue.DeliveryDialogueIntegration
 import dev.rm20.thankmasvault.npc.player.AppearanceHelper
 import dev.rm20.thankmasvault.npc.player.NpcEmoteHandler
 import dev.rm20.thankmasvault.registration.DialogueActionsRegister
@@ -24,6 +25,7 @@ class ThankmasVault(init: JavaPluginInit) : JavaPlugin(init) {
     override fun start() {
         LOGGER.at(Level.INFO).log("Starting Thankmas vault!")
         AppearanceHelper.registerPosesToModelAsset()
+        DeliveryDialogueIntegration.registerDispatcherHandler()
     }
 
     override fun setup() {

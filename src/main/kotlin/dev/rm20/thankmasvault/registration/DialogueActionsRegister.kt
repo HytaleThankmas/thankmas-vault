@@ -6,6 +6,7 @@ import dev.rm20.thankmasvault.npc.shop.fishing.FishBagUIHandler.openFishMarket
 import dev.rm20.thankmasvault.npc.shop.shopKepper.ShopOpener.openShop
 import dev.rm20.anglersalmanac.Inventory.FishBagUIHandler
 import dev.rm20.thankmasvault.fishing.RodShopOpener
+import dev.rm20.thankmasvault.npc.dialogue.DeliveryDialogueIntegration
 import dev.rm20.thankmasvault.npc.player.PlayerNpcListPage
 
 object DialogueActionsRegister {
@@ -45,5 +46,7 @@ object DialogueActionsRegister {
             val page = PlayerNpcListPage(playerRef)
             player.pageManager.openCustomPage(ref, ref.store, page)
         }
+
+        DeliveryDialogueIntegration.registerActions()
     }
 }

@@ -38,7 +38,6 @@ object FishMarket {
             return
         }
 
-        EconomyAPI.ensureWallet(player.reference!!, accessor, 0)
         EconomyAPI.deposit(player.reference!!, accessor, totalEarned)
 
         if (commandContext == null) {
