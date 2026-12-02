@@ -6,14 +6,14 @@ object ShopItemRegistry {
 
     interface QuestChecker {
         /**
-         * Checks if [questId] is currently active for [playerRef].
+         * Checks if [questId] has been completed by [playerRef].
          */
-        fun isQuestActive(playerRef: PlayerRef, questId: String): Boolean
+        fun isQuestCompleted(playerRef: PlayerRef, questId: String): Boolean
 
         /**
-         * Returns all active quest IDs for [playerRef].
+         * Returns all completed quest IDs for [playerRef].
          */
-        fun getActiveQuestIds(playerRef: PlayerRef): Set<String>
+        fun getCompletedQuestIds(playerRef: PlayerRef): Set<String>
 
         /**
          * Returns extra shop item IDs granted by active quests for [shopId].
@@ -29,13 +29,13 @@ object ShopItemRegistry {
     }
 
     @JvmStatic
-    fun isQuestActive(playerRef: PlayerRef, questId: String): Boolean {
-        return questChecker?.isQuestActive(playerRef, questId) ?: false
+    fun isQuestCompleted(playerRef: PlayerRef, questId: String): Boolean {
+        return questChecker?.isQuestCompleted(playerRef, questId) ?: false
     }
 
     @JvmStatic
-    fun getActiveQuestIds(playerRef: PlayerRef): Set<String> {
-        return questChecker?.getActiveQuestIds(playerRef) ?: emptySet()
+    fun getCompletedQuestIds(playerRef: PlayerRef): Set<String> {
+        return questChecker?.getCompletedQuestIds(playerRef) ?: emptySet()
     }
 
     @JvmStatic

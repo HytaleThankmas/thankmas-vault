@@ -51,8 +51,8 @@ class ShopItemAsset : AssetBase<ShopItemAsset>() {
     @SerialName("RequiredPlayerNpc")
     var requiredPlayerNpc: String? = null
 
-    @SerialName("RequiredActiveQuest")
-    var requiredActiveQuest: String? = null
+    @SerialName("RequiredCompletedQuest")
+    var requiredCompletedQuest: String? = null
 
     @SerialName("ShopId")
     var shopId: String? = null
@@ -93,7 +93,7 @@ class ShopItemAsset : AssetBase<ShopItemAsset>() {
     }
 
     fun getEffectiveRequiredQuest(): String? {
-        return requiredActiveQuest?.takeIf { it.isNotBlank() }
+        return requiredCompletedQuest?.takeIf { it.isNotBlank() }
     }
 
     val isCosmetic: Boolean

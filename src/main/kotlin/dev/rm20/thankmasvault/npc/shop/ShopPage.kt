@@ -71,13 +71,13 @@ class ShopPage(
             }
         }
 
-        val activeQuestIds = ShopItemRegistry.getActiveQuestIds(playerRef)
-        if (activeQuestIds.isNotEmpty()) {
+        val completedQuestIds = ShopItemRegistry.getCompletedQuestIds(playerRef)
+        if (completedQuestIds.isNotEmpty()) {
             for (asset in ShopItemAsset.getAll()) {
                 val targetShop = asset.shopId
                 if (!targetShop.isNullOrBlank() && targetShop.equals(vaultShopAsset.id, ignoreCase = true)) {
-                    val reqQuest = asset.requiredActiveQuest
-                    if (!reqQuest.isNullOrBlank() && activeQuestIds.any { it.equals(reqQuest, ignoreCase = true) }) {
+                    val reqQuest = asset.requiredCompletedQuest
+                    if (!reqQuest.isNullOrBlank() && completedQuestIds.any { it.equals(reqQuest, ignoreCase = true) }) {
                         itemsMap[asset.id.lowercase()] = asset
                     }
                 }
@@ -86,8 +86,8 @@ class ShopPage(
 
         // filter items:
         val visibleItems = itemsMap.values.filter { item ->
-            val reqQuest = item.requiredActiveQuest
-            if (!reqQuest.isNullOrBlank() && !ShopItemRegistry.isQuestActive(playerRef, reqQuest)) {
+            val reqQuest = item.requiredCompletedQuest
+            if (!reqQuest.isNullOrBlank() && !ShopItemRegistry.isQuestCompleted(playerRef, reqQuest)) {
                 return@filter false
             }
 
@@ -96,8 +96,8 @@ class ShopPage(
 
         // sort items
         val (questItems, regularItems) = visibleItems.partition { item ->
-            val isExplicitQuest = !item.requiredActiveQuest.isNullOrBlank() &&
-                    ShopItemRegistry.isQuestActive(playerRef, item.requiredActiveQuest!!)
+            val isExplicitQuest = !item.requiredCompletedQuest.isNullOrBlank() &&
+                    ShopItemRegistry.isQuestCompleted(playerRef, item.requiredCompletedQuest!!)
             val isDynamicQuest = extraQuestItemIds.any { it.equals(item.id, ignoreCase = true) }
             isExplicitQuest || isDynamicQuest
         }
