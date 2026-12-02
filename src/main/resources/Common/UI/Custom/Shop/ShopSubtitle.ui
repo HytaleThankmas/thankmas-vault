@@ -1,16 +1,17 @@
 Group #ShopkeeperSubtitleContainer {
-  Anchor: (Bottom: 50);
-  LayoutMode: CenterMiddle;
-  Background: #6e777d(0.3);
+  Anchor: (Full: 0);
+  Background: PatchStyle(TexturePath: "../ThankmasKit/panel_dialog.png", Border: 30);
+  Padding: (Horizontal: 24);
+  LayoutMode: Left;
 
   Label #ShopkeeperName {
-    Anchor: (Top: 0);
-    Style: (FontSize: 22, TextColor: #f0c040, RenderBold: true);
+    Style: (FontSize: 20, TextColor: #FFC864, RenderBold: true, VerticalAlignment: Center);
     Text: "[Shopkeeper]: ";
   }
 
   Label #ShopkeeperSubtitleText {
-    Style: (FontSize: 20, TextColor: #bbbcc3, Wrap: true);
+    FlexWeight: 1;
+    Style: (FontSize: 19, TextColor: #E9EEF5, Wrap: true, VerticalAlignment: Center);
     Text: "";
   }
 }

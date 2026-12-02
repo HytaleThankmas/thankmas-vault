@@ -15,8 +15,6 @@ import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCu
 import com.hypixel.hytale.server.core.inventory.InventoryComponent
 import com.hypixel.hytale.server.core.inventory.ItemStack
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer
-import com.hypixel.hytale.server.core.ui.Anchor
-import com.hypixel.hytale.server.core.ui.Value
 import com.hypixel.hytale.server.core.ui.builder.EventData
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
@@ -45,7 +43,7 @@ class ShopPage(
     private var displayedItems: List<ShopItemAsset> = emptyList()
     private var isDismissed = false
     private var hasScheduledSubtitleHide = false
-    private var currentHoveredSelector: String? = null
+    private var selectedIndex = 0
     private var NPCname: String? = null
 
     private fun getRequiredNpcDisplayName(reqNpc: String): String {
@@ -133,17 +131,24 @@ class ShopPage(
         val title = vaultShopAsset.getDisplayName()
         commandBuilder.set("#ShopTitle.Text", title)
         val balance = EconomyAPI.getBalance(ref, store)
-        commandBuilder.set("#PlayerBalance.Text", "$balance Coins")
+        commandBuilder.set("#PlayerBalance.Text", balance.toString())
         commandBuilder.clear("#ItemsGrid")
 
         val clothier = runCatching { store.ensureAndGetComponent(ref, PlayerClothierComponent.getComponentType()) }.getOrNull()
 
         displayedItems = computeDisplayedItems(ref, store)
         val items = displayedItems
-        val firstItem = items.firstOrNull()
-        if (firstItem != null && currentHoveredSelector == null) {
-            updateItemInfoPreview(commandBuilder, firstItem, clothier, store)
-        }
+        selectedIndex = selectedIndex.coerceIn(0, maxOf(0, items.size - 1))
+        commandBuilder.set("#ItemInfoContainer.Visible", items.isNotEmpty())
+
+        eventBuilder.addEventBinding(
+            CustomUIEventBindingType.Activating, "#Close",
+            EventData.of(ShopEventData.ACTION, "close"), false
+        )
+        eventBuilder.addEventBinding(
+            CustomUIEventBindingType.Activating, "#ItemInfoContainer #DetailBuy",
+            EventData.of(ShopEventData.ACTION, "buy"), false
+        )
 
         for (i in items.indices) {
             val item = items[i]
@@ -154,10 +159,11 @@ class ShopPage(
             val isLockedByNpc = reqNpc != null && !PlayerNpcAPI.hasInteracted(playerRef, store, reqNpc)
             val npcDisplayName = if (isLockedByNpc) getRequiredNpcDisplayName(reqNpc) else null
 
-            if (currentHoveredSelector == selector) {
-                updateItemInfoPreview(commandBuilder, item, clothier, store)
-            }
             commandBuilder.append("#ItemsGrid", "Shop/ShopItemCard.ui")
+            if (i == selectedIndex) {
+                commandBuilder.set("$selector #Selected.Visible", true)
+                updateItemInfoPreview(commandBuilder, item, clothier, store, balance)
+            }
 
             if (item.isCosmetic) {
                 commandBuilder.set("$selector #ItemIcon.Visible", false)
@@ -179,50 +185,22 @@ class ShopPage(
 
             if (isOwned) {
                 commandBuilder.set("$selector #ItemCost.Text", "Unlocked")
-                commandBuilder.set("$selector #ItemCost.Style.TextColor", "#81c784")
-                commandBuilder.set("$selector #BuyButton.Disabled", true)
+                commandBuilder.set("$selector #ItemCost.Style.TextColor", COLOR_OWNED)
             } else if (isLockedByNpc) {
                 commandBuilder.set("$selector #ItemCost.Text", "find $npcDisplayName first")
-                commandBuilder.set("$selector #ItemCost.Style.TextColor", "#e57373")
-                commandBuilder.set("$selector #BuyButton.Disabled", true)
-                commandBuilder.set("$selector #CardBorder.Background", "#0e1620")
+                commandBuilder.set("$selector #ItemCost.Style.TextColor", COLOR_BAD)
             } else {
                 val effectiveCost = item.getPrice(vaultShopAsset)
-                val canAfford = balance >= effectiveCost
                 commandBuilder.set("$selector #ItemCost.Text", "$effectiveCost Coins")
-                val costColor = if (canAfford) "#a0c8e0" else "#e57373"
-                commandBuilder.set("$selector #ItemCost.Style.TextColor", costColor)
-                commandBuilder.set("$selector #BuyButton.Disabled", !canAfford)
+                commandBuilder.set("$selector #ItemCost.Style.TextColor", if (balance >= effectiveCost) COLOR_GOLD else COLOR_BAD)
             }
 
             eventBuilder.addEventBinding(
                 CustomUIEventBindingType.Activating,
-                "$selector #BuyButton",
+                "$selector #CardButton",
                 EventData(mapOf(
                     ShopEventData.ITEM_INDEX to i.toString(),
-                    ShopEventData.ACTION to "buy",
-                    ShopEventData.SELECTOR to selector
-                )),
-                false
-            )
-
-            eventBuilder.addEventBinding(
-                CustomUIEventBindingType.MouseEntered,
-                "$selector #BuyButton",
-                EventData(mapOf(
-                    ShopEventData.ITEM_INDEX to i.toString(),
-                    ShopEventData.ACTION to "hover_enter",
-                    ShopEventData.SELECTOR to selector
-                )),
-                false
-            )
-
-            eventBuilder.addEventBinding(
-                CustomUIEventBindingType.MouseExited,
-                "$selector #BuyButton",
-                EventData(mapOf(
-                    ShopEventData.ITEM_INDEX to i.toString(),
-                    ShopEventData.ACTION to "hover_exit",
+                    ShopEventData.ACTION to "select",
                     ShopEventData.SELECTOR to selector
                 )),
                 false
@@ -234,7 +212,8 @@ class ShopPage(
         commandBuilder: UICommandBuilder,
         item: ShopItemAsset,
         clothier: PlayerClothierComponent?,
-        store: Store<EntityStore>? = null
+        store: Store<EntityStore>? = null,
+        balance: Int = 0
     ) {
         val name = item.resolveName()
         val isOwned = item.isCosmetic && clothier?.isUnlocked(item.resolvedCosmeticId) == true
@@ -254,38 +233,34 @@ class ShopPage(
             commandBuilder.set("#ItemInfoContainer #ItemIcon.ItemId", item.effectiveItemId)
         }
 
+        val effectiveCost = item.getPrice(vaultShopAsset)
         commandBuilder.set("#ItemInfoContainer #ItemName.Text", name)
-        if (isOwned) {
-            commandBuilder.set("#ItemInfoContainer #ItemCost.Text", "Unlocked")
-            commandBuilder.set("#ItemInfoContainer #ItemCost.Style.TextColor", "#81c784")
-            commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", item.resolveDescription())
-        } else if (isLockedByNpc) {
-            val npcDisplayName = getRequiredNpcDisplayName(reqNpc)
-            commandBuilder.set("#ItemInfoContainer #ItemCost.Text", "find $npcDisplayName first")
-            commandBuilder.set("#ItemInfoContainer #ItemCost.Style.TextColor", "#e57373")
-            val baseDesc = item.resolveDescription()
-            val lockNotice = "Locked: You must find and speak with $npcDisplayName first to buy this plushie!"
-            val fullDesc = if (baseDesc.isNotBlank()) "$lockNotice\n\n$baseDesc" else lockNotice
-            commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", fullDesc)
+        commandBuilder.set("#ItemInfoContainer #ItemCost.Text", effectiveCost.toString())
+        val baseDesc = item.resolveDescription()
+        if (isLockedByNpc) {
+            val lockNotice = "Locked: You must find and speak with ${getRequiredNpcDisplayName(reqNpc)} first to buy this plushie!"
+            commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", if (baseDesc.isNotBlank()) "$lockNotice\n\n$baseDesc" else lockNotice)
         } else {
-            val effectiveCost = item.getPrice(vaultShopAsset)
-            commandBuilder.set("#ItemInfoContainer #ItemCost.Text", "$effectiveCost Coins")
-            commandBuilder.set("#ItemInfoContainer #ItemCost.Style.TextColor", "#f0c040")
-            commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", item.resolveDescription())
+            commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", baseDesc)
         }
+        val (status, color) = when {
+            isOwned -> "Unlocked" to COLOR_OWNED
+            isLockedByNpc -> "find ${getRequiredNpcDisplayName(reqNpc)} first" to COLOR_BAD
+            balance >= effectiveCost -> "You can afford this" to COLOR_OWNED
+            else -> "Not enough coins" to COLOR_BAD
+        }
+        commandBuilder.set("#ItemInfoContainer #ItemStatus.Text", status)
+        commandBuilder.set("#ItemInfoContainer #ItemStatus.Style.TextColor", color)
+        commandBuilder.set("#ItemInfoContainer #DetailBuy.Disabled", isOwned || isLockedByNpc || balance < effectiveCost)
     }
 
     override fun handleDataEvent(@Nonnull ref: Ref<EntityStore>, @Nonnull store: Store<EntityStore>, @Nonnull data: ShopEventData) {
         if (isDismissed) return
 
-        val index = data.itemIndex
-        if (index < 0 || index >= displayedItems.size) return
-        val item = displayedItems[index]
-
         when (data.action) {
-            "buy" -> handlePurchase(ref, store, item)
-            "hover_enter" -> handleMouseEnter(ref, store, data)
-            "hover_exit" -> handleMouseExit(ref, store, data)
+            "close" -> close()
+            "buy" -> displayedItems.getOrNull(selectedIndex)?.let { handlePurchase(ref, store, it) }
+            "select" -> handleSelect(ref, store, data.itemIndex)
         }
     }
 
@@ -369,49 +344,21 @@ class ShopPage(
         refreshUI(ref, store)
     }
 
-    private fun handleMouseEnter(@Nonnull ref: Ref<EntityStore>, @Nonnull store: Store<EntityStore>, @Nonnull data: ShopEventData)
-    {
-        if (isDismissed || !data.selector.startsWith("#ItemsGrid")) return
+    private fun handleSelect(@Nonnull ref: Ref<EntityStore>, @Nonnull store: Store<EntityStore>, index: Int) {
+        val item = displayedItems.getOrNull(index) ?: return
         val commandBuilder = UICommandBuilder()
-        val item = displayedItems.getOrNull(data.itemIndex) ?: return
         val clothier = runCatching { store.ensureAndGetComponent(ref, PlayerClothierComponent.getComponentType()) }.getOrNull()
 
-        if (currentHoveredSelector != null && currentHoveredSelector != data.selector) {
-            commandBuilder.set("$currentHoveredSelector #CardBorder.Background", "#14202c")
-            commandBuilder.setObject("$currentHoveredSelector #CardBorder.Anchor", DEFAULT_CARD_ANCHOR)
-        }
-        currentHoveredSelector = data.selector
-
-        updateItemInfoPreview(commandBuilder, item, clothier, store)
-
-        // move button slightly to the right
-        if (data.selector.isNotEmpty()) {
-            commandBuilder.set("${data.selector} #CardBorder.Background", "#24394e")
-            commandBuilder.setObject("${data.selector} #CardBorder.Anchor", HOVERED_CARD_ANCHOR)
-        }
+        commandBuilder.set("#ItemsGrid[$selectedIndex] #Selected.Visible", false)
+        selectedIndex = index
+        commandBuilder.set("#ItemsGrid[$index] #Selected.Visible", true)
+        updateItemInfoPreview(commandBuilder, item, clothier, store, EconomyAPI.getBalance(ref, store))
 
         sendUpdate(commandBuilder, false)
     }
 
     override fun sendUpdate(commandBuilder: UICommandBuilder?, clear: Boolean) {
         sendUpdate(commandBuilder, null, clear)
-    }
-
-    private fun handleMouseExit(@Nonnull ref: Ref<EntityStore>, @Nonnull store: Store<EntityStore>, @Nonnull data: ShopEventData)
-    {
-        if (isDismissed || !data.selector.startsWith("#ItemsGrid")) return
-        val commandBuilder = UICommandBuilder()
-
-        // reset button
-        if (data.selector.isNotEmpty()) {
-            commandBuilder.set("${data.selector} #CardBorder.Background", "#14202c")
-            commandBuilder.setObject("${data.selector} #CardBorder.Anchor", DEFAULT_CARD_ANCHOR)
-        }
-        if (currentHoveredSelector == data.selector) {
-            currentHoveredSelector = null
-        }
-
-        sendUpdate(commandBuilder, false)
     }
 
     override fun sendUpdate(commandBuilder: UICommandBuilder?, eventBuilder: UIEventBuilder?, clear: Boolean) {
@@ -489,16 +436,8 @@ class ShopPage(
     }
 
     companion object {
-
-        private val HOVERED_CARD_ANCHOR = Anchor().apply {
-            setLeft(Value.of(8))
-            setRight(Value.of(0))
-            setTop(Value.of(0))
-            setBottom(Value.of(0))
-        }
-
-        private val DEFAULT_CARD_ANCHOR = Anchor().apply {
-            setFull(Value.of(0))
-        }
+        private const val COLOR_OWNED = "#7FD08F"
+        private const val COLOR_BAD = "#FF7B72"
+        private const val COLOR_GOLD = "#FFE08A"
     }
 }
