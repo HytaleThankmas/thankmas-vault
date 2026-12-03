@@ -15,11 +15,6 @@
             "Icon": "Container"
           },
           {
-            "Action": "fishbag",
-            "Title": "I want to see my fishes",
-            "Icon": "Container"
-          },
-          {
             "Action": "rodUpgrade",
             "Title": "I want to upgrade my fishing rod",
             "Icon": "Container"

@@ -54,53 +54,7 @@ class ShopPage(
     }
 
     private fun computeDisplayedItems(ref: Ref<EntityStore>, store: Store<EntityStore>): List<ShopItemAsset> {
-        val itemsMap = linkedMapOf<String, ShopItemAsset>()
-
-        for (item in vaultShopAsset.getShopItems()) {
-            itemsMap[item.id.lowercase()] = item
-        }
-
-        // Extra items from quests
-        val extraQuestItemIds = ShopItemRegistry.getQuestShopItems(playerRef, vaultShopAsset.id)
-        for (itemId in extraQuestItemIds) {
-            val asset = ShopItemAsset.getById(itemId)
-            if (asset != null) {
-                itemsMap[asset.id.lowercase()] = asset
-            }
-        }
-
-        val completedQuestIds = ShopItemRegistry.getCompletedQuestIds(playerRef)
-        if (completedQuestIds.isNotEmpty()) {
-            for (asset in ShopItemAsset.getAll()) {
-                val targetShop = asset.shopId
-                if (!targetShop.isNullOrBlank() && targetShop.equals(vaultShopAsset.id, ignoreCase = true)) {
-                    val reqQuest = asset.requiredCompletedQuest
-                    if (!reqQuest.isNullOrBlank() && completedQuestIds.any { it.equals(reqQuest, ignoreCase = true) }) {
-                        itemsMap[asset.id.lowercase()] = asset
-                    }
-                }
-            }
-        }
-
-        // filter items:
-        val visibleItems = itemsMap.values.filter { item ->
-            val reqQuest = item.requiredCompletedQuest
-            if (!reqQuest.isNullOrBlank() && !ShopItemRegistry.isQuestCompleted(playerRef, reqQuest)) {
-                return@filter false
-            }
-
-            true
-        }
-
-        // sort items
-        val (questItems, regularItems) = visibleItems.partition { item ->
-            val isExplicitQuest = !item.requiredCompletedQuest.isNullOrBlank() &&
-                    ShopItemRegistry.isQuestCompleted(playerRef, item.requiredCompletedQuest!!)
-            val isDynamicQuest = extraQuestItemIds.any { it.equals(item.id, ignoreCase = true) }
-            isExplicitQuest || isDynamicQuest
-        }
-
-        return questItems + regularItems
+        return computeDisplayedItems(playerRef, vaultShopAsset)
     }
 
     override fun build(
@@ -158,6 +112,7 @@ class ShopPage(
             val reqNpc = item.getEffectiveRequiredPlayerNpc()
             val isLockedByNpc = reqNpc != null && !PlayerNpcAPI.hasInteracted(playerRef, store, reqNpc)
             val npcDisplayName = if (isLockedByNpc) getRequiredNpcDisplayName(reqNpc) else null
+            val isAtInvLimit = isAtInventoryLimit(ref, store, item)
 
             commandBuilder.append("#ItemsGrid", "Shop/ShopItemCard.ui")
             if (i == selectedIndex) {
@@ -189,6 +144,9 @@ class ShopPage(
             } else if (isLockedByNpc) {
                 commandBuilder.set("$selector #ItemCost.Text", "find $npcDisplayName first")
                 commandBuilder.set("$selector #ItemCost.Style.TextColor", COLOR_BAD)
+            } else if (isAtInvLimit) {
+                commandBuilder.set("$selector #ItemCost.Text", "Max (${item.maxInInventory})")
+                commandBuilder.set("$selector #ItemCost.Style.TextColor", COLOR_BAD)
             } else {
                 val effectiveCost = item.getPrice(vaultShopAsset)
                 commandBuilder.set("$selector #ItemCost.Text", "$effectiveCost Coins")
@@ -219,6 +177,8 @@ class ShopPage(
         val isOwned = item.isCosmetic && clothier?.isUnlocked(item.resolvedCosmeticId) == true
         val reqNpc = item.getEffectiveRequiredPlayerNpc()
         val isLockedByNpc = reqNpc != null && (store == null || !PlayerNpcAPI.hasInteracted(playerRef, store, reqNpc))
+        val playerEntityRef = playerRef.reference
+        val isAtInvLimit = store != null && playerEntityRef != null && isAtInventoryLimit(playerEntityRef, store, item)
 
         if (item.isCosmetic) {
             commandBuilder.set("#ItemInfoContainer #ItemIcon.Visible", false)
@@ -240,18 +200,22 @@ class ShopPage(
         if (isLockedByNpc) {
             val lockNotice = "Locked: You must find and speak with ${getRequiredNpcDisplayName(reqNpc)} first to buy this plushie!"
             commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", if (baseDesc.isNotBlank()) "$lockNotice\n\n$baseDesc" else lockNotice)
+        } else if (isAtInvLimit) {
+            val limitNotice = "Limit reached: You can only carry up to ${item.maxInInventory} of this item."
+            commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", if (baseDesc.isNotBlank()) "$limitNotice\n\n$baseDesc" else limitNotice)
         } else {
             commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", baseDesc)
         }
         val (status, color) = when {
             isOwned -> "Unlocked" to COLOR_OWNED
             isLockedByNpc -> "find ${getRequiredNpcDisplayName(reqNpc)} first" to COLOR_BAD
+            isAtInvLimit -> "Max (${item.maxInInventory}) in inventory" to COLOR_BAD
             balance >= effectiveCost -> "You can afford this" to COLOR_OWNED
             else -> "Not enough coins" to COLOR_BAD
         }
         commandBuilder.set("#ItemInfoContainer #ItemStatus.Text", status)
         commandBuilder.set("#ItemInfoContainer #ItemStatus.Style.TextColor", color)
-        commandBuilder.set("#ItemInfoContainer #DetailBuy.Disabled", isOwned || isLockedByNpc || balance < effectiveCost)
+        commandBuilder.set("#ItemInfoContainer #DetailBuy.Disabled", isOwned || isLockedByNpc || isAtInvLimit || balance < effectiveCost)
     }
 
     override fun handleDataEvent(@Nonnull ref: Ref<EntityStore>, @Nonnull store: Store<EntityStore>, @Nonnull data: ShopEventData) {
@@ -314,6 +278,10 @@ class ShopPage(
         val combinedInventory: ItemContainer = InventoryComponent.getCombined(
             store, playerEntityRef, *InventoryComponent.HOTBAR_FIRST
         )
+        if (isAtInventoryLimit(playerEntityRef, store, item, combinedInventory)) {
+            playerRef.sendMessage(Message.raw("You can only carry up to ${item.maxInInventory} of this item!").color("#FF5555"))
+            return
+        }
         val stack = ItemStack(item.effectiveItemId, item.quantity)
 
         // full inv
@@ -428,6 +396,39 @@ class ShopPage(
     }
 
 
+    private fun countItemInInventory(
+        ref: Ref<EntityStore>,
+        store: Store<EntityStore>,
+        itemId: String,
+        inventory: ItemContainer? = null
+    ): Int {
+        if (itemId.isBlank()) return 0
+        val container = inventory ?: InventoryComponent.getCombined(
+            store, ref, *InventoryComponent.HOTBAR_FIRST
+        )
+        var total = 0
+        val capacity = container.capacity.toInt()
+        for (i in 0 until capacity) {
+            val stack = container.getItemStack(i.toShort())
+            if (stack != null && !stack.isEmpty && stack.itemId.equals(itemId, ignoreCase = true)) {
+                total += stack.quantity
+            }
+        }
+        return total
+    }
+
+    private fun isAtInventoryLimit(
+        ref: Ref<EntityStore>,
+        store: Store<EntityStore>,
+        item: ShopItemAsset,
+        inventory: ItemContainer? = null
+    ): Boolean {
+        if (item.isCosmetic) return false
+        val limit = item.maxInInventory ?: return false
+        if (limit <= 0 || item.effectiveItemId.isBlank()) return false
+        return countItemInInventory(ref, store, item.effectiveItemId, inventory) + item.quantity > limit
+    }
+
     override fun onDismiss(ref: Ref<EntityStore>, store: Store<EntityStore>) {
         super.onDismiss(ref, store)
         isDismissed = true
@@ -439,5 +440,66 @@ class ShopPage(
         private const val COLOR_OWNED = "#7FD08F"
         private const val COLOR_BAD = "#FF7B72"
         private const val COLOR_GOLD = "#FFE08A"
+
+        private fun resolveShopItemAsset(itemId: String): ShopItemAsset? {
+            if (itemId.isBlank()) return null
+            ShopItemAsset.getById(itemId)?.let { return it }
+            val all = ShopItemAsset.getAll()
+            return all.firstOrNull { it.id.equals(itemId, ignoreCase = true) }
+                ?: all.firstOrNull {
+                    it.effectiveItemId.equals(itemId, ignoreCase = true) ||
+                        it.resolvedCosmeticId.equals(itemId, ignoreCase = true)
+                }
+        }
+
+        fun computeDisplayedItems(playerRef: PlayerRef, vaultShopAsset: VaultShopAsset): List<ShopItemAsset> {
+            val itemsMap = linkedMapOf<String, ShopItemAsset>()
+
+            for (item in vaultShopAsset.getShopItems()) {
+                itemsMap[item.id.lowercase()] = item
+            }
+
+            // Extra items from quests
+            val extraQuestItemIds = ShopItemRegistry.getQuestShopItems(playerRef, vaultShopAsset.id)
+            for (itemId in extraQuestItemIds) {
+                val asset = resolveShopItemAsset(itemId)
+                if (asset != null) {
+                    itemsMap[asset.id.lowercase()] = asset
+                }
+            }
+
+            val completedQuestIds = ShopItemRegistry.getCompletedQuestIds(playerRef)
+            if (completedQuestIds.isNotEmpty()) {
+                for (asset in ShopItemAsset.getAll()) {
+                    val targetShop = asset.shopId
+                    if (!targetShop.isNullOrBlank() && targetShop.equals(vaultShopAsset.id, ignoreCase = true)) {
+                        val reqQuest = asset.requiredCompletedQuest
+                        if (!reqQuest.isNullOrBlank() && completedQuestIds.any { it.equals(reqQuest, ignoreCase = true) }) {
+                            itemsMap[asset.id.lowercase()] = asset
+                        }
+                    }
+                }
+            }
+
+            // filter items:
+            val visibleItems = itemsMap.values.filter { item ->
+                val reqQuest = item.requiredCompletedQuest
+                if (!reqQuest.isNullOrBlank() && !ShopItemRegistry.isQuestCompleted(playerRef, reqQuest)) {
+                    return@filter false
+                }
+
+                true
+            }
+
+            // sort items
+            val (questItems, regularItems) = visibleItems.partition { item ->
+                val isExplicitQuest = !item.requiredCompletedQuest.isNullOrBlank() &&
+                        ShopItemRegistry.isQuestCompleted(playerRef, item.requiredCompletedQuest!!)
+                val isDynamicQuest = extraQuestItemIds.any { it.equals(item.id, ignoreCase = true) }
+                isExplicitQuest || isDynamicQuest
+            }
+
+            return questItems + regularItems
+        }
     }
 }

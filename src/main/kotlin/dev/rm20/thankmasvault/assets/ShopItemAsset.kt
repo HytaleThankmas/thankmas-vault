@@ -40,6 +40,9 @@ class ShopItemAsset : AssetBase<ShopItemAsset>() {
     @SerialName("Quantity")
     var quantity: Int = 1
 
+    @SerialName("MaxInInventory")
+    var maxInInventory: Int? = null
+
     @SerialName("DisplayName")
     var displayName: String? = null
         get() = TranslationUtil.resolve(field)

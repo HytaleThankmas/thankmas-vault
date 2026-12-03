@@ -19,6 +19,7 @@ import dev.rm20.thankmasvault.economy.EconomyAPI
 import dev.rm20.thankmasvault.npc.VaultNpcComponent
 import dev.rm20.thankmasvault.npc.player.PlayerNpcAPI
 import dev.rm20.thankmasvault.npc.player.PlayerNpcComponent
+import dev.rm20.thankmasvault.npc.shop.shopKepper.ShopOpener
 import dev.rm20.thankmasvault.utils.CameraUtil.setFixedCameraFromPoint
 import javax.annotation.Nonnull
 import javax.annotation.Nullable
@@ -152,7 +153,8 @@ class ActionOpenDialogue(
         val pointId = vaultNpcComponent.pointId
 
         val effectiveName = vaultNpcComponent.displayName.ifBlank { npcName }
-        val finalDialogue = dialogueInterceptor?.intercept(playerRef, ref, effectiveName, dialogue) ?: dialogue
+        val interceptedDialogue = dialogueInterceptor?.intercept(playerRef, ref, effectiveName, dialogue) ?: dialogue
+        val finalDialogue = filterEmptyShopChoices(playerRef, ref, interceptedDialogue)
 
         val page = DialoguePage(playerRef, ref, finalDialogue, effectiveName)
         val playerRef1 = playerRef.reference ?: return false
@@ -164,6 +166,37 @@ class ActionOpenDialogue(
         player.pageManager.openCustomPage(playerRef1, store, page)
 
         return true
+    }
+
+    private fun filterEmptyShopChoices(
+        playerRef: PlayerRef,
+        npcRef: Ref<EntityStore>,
+        dialogue: Dialogue
+    ): Dialogue {
+        val hasOpenShopChoice = dialogue.nodes.values.any { node ->
+            node.choices.any { isOpenShopAction(it.action) }
+        }
+        if (!hasOpenShopChoice) return dialogue
+
+        val filteredNodes = dialogue.nodes.mapValues { (_, node) ->
+            val filtered = node.choices.filter { choice ->
+                if (!isOpenShopAction(choice.action)) return@filter true
+                val shopIdOverride = choice.action?.substringAfter(":", "")?.trim()?.takeIf { it.isNotEmpty() }
+                ShopOpener.hasAvailableItems(playerRef, npcRef, shopIdOverride)
+            }
+            if (filtered.size == node.choices.size) node else DialogueNode(
+                content = node.content,
+                next = node.next,
+                choices = filtered
+            )
+        }
+        return Dialogue(startNode = dialogue.startNode, nodes = filteredNodes)
+    }
+
+    private fun isOpenShopAction(action: String?): Boolean {
+        if (action.isNullOrBlank()) return false
+        return action.equals("openShop", ignoreCase = true) ||
+            action.substringBefore(":").equals("openShop", ignoreCase = true)
     }
 }
 

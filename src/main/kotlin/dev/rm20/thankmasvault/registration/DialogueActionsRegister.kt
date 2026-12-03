@@ -12,8 +12,9 @@ import dev.rm20.thankmasvault.npc.player.PlayerNpcListPage
 object DialogueActionsRegister {
 
     fun registerDialogueActions() {
-        DialogueActionRegistry.register("openShop", keepCamera = true) { playerRef, npcRef, _ ->
-            openShop(playerRef, npcRef)
+        DialogueActionRegistry.register("openShop", keepCamera = true) { playerRef, npcRef, choice ->
+            val shopId = choice.action?.substringAfter(":", "")?.trim()?.takeIf { it.isNotEmpty() }
+            openShop(playerRef, npcRef, shopId)
         }
 
         DialogueActionRegistry.register("fishMarket", keepCamera = true) { playerRef, npcRef, _ ->

@@ -11,8 +11,6 @@ import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType
 import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.entity.entities.Player
 import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage
-import com.hypixel.hytale.server.core.ui.Anchor
-import com.hypixel.hytale.server.core.ui.Value
 import com.hypixel.hytale.server.core.ui.builder.EventData
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
@@ -33,7 +31,7 @@ class RodShopPage(
 ) {
     private val tiers: Array<RodTierInfo> get() = rodProgressionAsset.tiers
     private var isDismissed = false
-    private var currentHoveredSelector: String? = null
+    private var selectedIndex = 0
 
     override fun build(
         @Nonnull ref: Ref<EntityStore>,
@@ -47,16 +45,21 @@ class RodShopPage(
         commandBuilder.set("#ShopTitle.Text", title)
 
         val balance = EconomyAPI.getBalance(ref, store)
-        commandBuilder.set("#PlayerBalance.Text", "$balance Coins")
+        commandBuilder.set("#PlayerBalance.Text", balance.toString())
         commandBuilder.clear("#ItemsGrid")
 
         val progression = FishingRodService.getProgression(ref, store)
+        selectedIndex = selectedIndex.coerceIn(0, maxOf(0, tiers.size - 1))
+        commandBuilder.set("#ItemInfoContainer.Visible", tiers.isNotEmpty())
 
-        val firstTier = tiers.firstOrNull()
-        if (firstTier != null && currentHoveredSelector == null) {
-            val isUnlocked = progression.isUnlocked(firstTier.itemId)
-            updateItemInfoPreview(commandBuilder, firstTier, isUnlocked, !isUnlocked, null)
-        }
+        eventBuilder.addEventBinding(
+            CustomUIEventBindingType.Activating, "#Close",
+            EventData.of(RodShopEventData.ACTION, "close"), false
+        )
+        eventBuilder.addEventBinding(
+            CustomUIEventBindingType.Activating, "#ItemInfoContainer #DetailBuy",
+            EventData.of(RodShopEventData.ACTION, "buy"), false
+        )
 
         for (i in tiers.indices) {
             val tier = tiers[i]
@@ -66,11 +69,11 @@ class RodShopPage(
             val canUpgrade = !isUnlocked && (i == 0 || progression.isUnlocked(tiers[i - 1].itemId))
             val prevTierName = if (i > 0) tiers[i - 1].resolveName() else null
 
-            if (currentHoveredSelector == selector) {
-                updateItemInfoPreview(commandBuilder, tier, isUnlocked, canUpgrade, prevTierName)
-            }
-
             commandBuilder.append("#ItemsGrid", "Shop/ShopItemCard.ui")
+            if (i == selectedIndex) {
+                commandBuilder.set("$selector #Selected.Visible", true)
+                updateItemInfoPreview(commandBuilder, tier, isUnlocked, canUpgrade, prevTierName, balance)
+            }
 
             commandBuilder.set("$selector #ItemIcon.Visible", true)
             commandBuilder.set("$selector #CosmeticIcon.Visible", false)
@@ -81,52 +84,26 @@ class RodShopPage(
             when {
                 isUnlocked -> {
                     commandBuilder.set("$selector #ItemCost.Text", "Unlocked")
-                    commandBuilder.set("$selector #ItemCost.Style.TextColor", "#81c784")
-                    commandBuilder.set("$selector #BuyButton.Disabled", true)
+                    commandBuilder.set("$selector #ItemCost.Style.TextColor", COLOR_OWNED)
                 }
                 canUpgrade -> {
                     val cost = tier.cost
                     val canAfford = balance >= cost
                     commandBuilder.set("$selector #ItemCost.Text", "$cost Coins")
-                    val costColor = if (canAfford) "#a0c8e0" else "#e57373"
-                    commandBuilder.set("$selector #ItemCost.Style.TextColor", costColor)
-                    commandBuilder.set("$selector #BuyButton.Disabled", !canAfford)
+                    commandBuilder.set("$selector #ItemCost.Style.TextColor", if (canAfford) COLOR_GOLD else COLOR_BAD)
                 }
                 else -> {
                     commandBuilder.set("$selector #ItemCost.Text", "Locked")
-                    commandBuilder.set("$selector #ItemCost.Style.TextColor", "#888888")
-                    commandBuilder.set("$selector #BuyButton.Disabled", true)
+                    commandBuilder.set("$selector #ItemCost.Style.TextColor", COLOR_BAD)
                 }
             }
 
             eventBuilder.addEventBinding(
                 CustomUIEventBindingType.Activating,
-                "$selector #BuyButton",
+                "$selector #CardButton",
                 EventData(mapOf(
                     RodShopEventData.ITEM_INDEX to i.toString(),
-                    RodShopEventData.ACTION to "buy",
-                    RodShopEventData.SELECTOR to selector
-                )),
-                false
-            )
-
-            eventBuilder.addEventBinding(
-                CustomUIEventBindingType.MouseEntered,
-                "$selector #BuyButton",
-                EventData(mapOf(
-                    RodShopEventData.ITEM_INDEX to i.toString(),
-                    RodShopEventData.ACTION to "hover_enter",
-                    RodShopEventData.SELECTOR to selector
-                )),
-                false
-            )
-
-            eventBuilder.addEventBinding(
-                CustomUIEventBindingType.MouseExited,
-                "$selector #BuyButton",
-                EventData(mapOf(
-                    RodShopEventData.ITEM_INDEX to i.toString(),
-                    RodShopEventData.ACTION to "hover_exit",
+                    RodShopEventData.ACTION to "select",
                     RodShopEventData.SELECTOR to selector
                 )),
                 false
@@ -139,33 +116,25 @@ class RodShopPage(
         tier: RodTierInfo,
         isUnlocked: Boolean,
         canUpgrade: Boolean,
-        prevTierName: String?
+        prevTierName: String?,
+        balance: Int
     ) {
         commandBuilder.set("#ItemInfoContainer #ItemIcon.Visible", true)
         commandBuilder.set("#ItemInfoContainer #CosmeticIcon.Visible", false)
         commandBuilder.set("#ItemInfoContainer #ItemIcon.ItemId", tier.itemId)
         commandBuilder.set("#ItemInfoContainer #ItemName.Text", tier.resolveName())
+        commandBuilder.set("#ItemInfoContainer #ItemCost.Text", tier.cost.toString())
+        commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", tier.resolveDescription())
 
-        when {
-            isUnlocked -> {
-                commandBuilder.set("#ItemInfoContainer #ItemCost.Text", "Unlocked")
-                commandBuilder.set("#ItemInfoContainer #ItemCost.Style.TextColor", "#81c784")
-            }
-            canUpgrade -> {
-                commandBuilder.set("#ItemInfoContainer #ItemCost.Text", "${tier.cost} Coins")
-                commandBuilder.set("#ItemInfoContainer #ItemCost.Style.TextColor", "#f0c040")
-            }
-            else -> {
-                val reqMsg = if (prevTierName != null) "Locked (Requires $prevTierName)" else "Locked"
-                commandBuilder.set("#ItemInfoContainer #ItemCost.Text", reqMsg)
-                commandBuilder.set("#ItemInfoContainer #ItemCost.Style.TextColor", "#888888")
-            }
+        val (status, color) = when {
+            isUnlocked -> "Unlocked" to COLOR_OWNED
+            !canUpgrade -> (if (prevTierName != null) "Locked (Requires $prevTierName)" else "Locked") to COLOR_BAD
+            balance >= tier.cost -> "You can afford this" to COLOR_OWNED
+            else -> "Not enough coins" to COLOR_BAD
         }
-
-        val baseDesc = tier.resolveDescription()
-        val stats = FishingRodService.getRodStatsFormatted(tier.itemId)
-
-        commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", baseDesc)
+        commandBuilder.set("#ItemInfoContainer #ItemStatus.Text", status)
+        commandBuilder.set("#ItemInfoContainer #ItemStatus.Style.TextColor", color)
+        commandBuilder.set("#ItemInfoContainer #DetailBuy.Disabled", isUnlocked || !canUpgrade || balance < tier.cost)
     }
 
     override fun handleDataEvent(
@@ -175,14 +144,10 @@ class RodShopPage(
     ) {
         if (isDismissed) return
 
-        val index = data.itemIndex
-        if (index < 0 || index >= tiers.size) return
-        val tier = tiers[index]
-
         when (data.action) {
-            "buy" -> handlePurchase(ref, store, index, tier)
-            "hover_enter" -> handleMouseEnter(ref, store, index, data)
-            "hover_exit" -> handleMouseExit(ref, store, data)
+            "close" -> close()
+            "buy" -> tiers.getOrNull(selectedIndex)?.let { handlePurchase(ref, store, selectedIndex, it) }
+            "select" -> handleSelect(ref, store, data.itemIndex)
         }
     }
 
@@ -227,52 +192,21 @@ class RodShopPage(
         refreshUI(ref, store)
     }
 
-    private fun handleMouseEnter(
-        @Nonnull ref: Ref<EntityStore>,
-        @Nonnull store: Store<EntityStore>,
-        tierIndex: Int,
-        @Nonnull data: RodShopEventData
-    ) {
-        if (isDismissed || !data.selector.startsWith("#ItemsGrid")) return
+    private fun handleSelect(@Nonnull ref: Ref<EntityStore>, @Nonnull store: Store<EntityStore>, index: Int) {
+        val tier = tiers.getOrNull(index) ?: return
         val commandBuilder = UICommandBuilder()
-        val tier = tiers.getOrNull(tierIndex) ?: return
         val progression = FishingRodService.getProgression(ref, store)
 
-        if (currentHoveredSelector != null && currentHoveredSelector != data.selector) {
-            commandBuilder.set("$currentHoveredSelector #CardBorder.Background", "#14202c")
-            commandBuilder.setObject("$currentHoveredSelector #CardBorder.Anchor", DEFAULT_CARD_ANCHOR)
-        }
-        currentHoveredSelector = data.selector
+        commandBuilder.set("#ItemsGrid[$selectedIndex] #Selected.Visible", false)
+        selectedIndex = index
+        commandBuilder.set("#ItemsGrid[$index] #Selected.Visible", true)
 
         val isUnlocked = progression.isUnlocked(tier.itemId)
-        val canUpgrade = !isUnlocked && (tierIndex == 0 || progression.isUnlocked(tiers[tierIndex - 1].itemId))
-        val prevTierName = if (tierIndex > 0) tiers[tierIndex - 1].resolveName() else null
+        val canUpgrade = !isUnlocked && (index == 0 || progression.isUnlocked(tiers[index - 1].itemId))
+        val prevTierName = if (index > 0) tiers[index - 1].resolveName() else null
+        val balance = EconomyAPI.getBalance(ref, store)
 
-        updateItemInfoPreview(commandBuilder, tier, isUnlocked, canUpgrade, prevTierName)
-
-        if (data.selector.isNotEmpty()) {
-            commandBuilder.set("${data.selector} #CardBorder.Background", "#24394e")
-            commandBuilder.setObject("${data.selector} #CardBorder.Anchor", HOVERED_CARD_ANCHOR)
-        }
-
-        sendUpdate(commandBuilder, false)
-    }
-
-    private fun handleMouseExit(
-        @Nonnull ref: Ref<EntityStore>,
-        @Nonnull store: Store<EntityStore>,
-        @Nonnull data: RodShopEventData
-    ) {
-        if (isDismissed || !data.selector.startsWith("#ItemsGrid")) return
-        val commandBuilder = UICommandBuilder()
-
-        if (data.selector.isNotEmpty()) {
-            commandBuilder.set("${data.selector} #CardBorder.Background", "#14202c")
-            commandBuilder.setObject("${data.selector} #CardBorder.Anchor", DEFAULT_CARD_ANCHOR)
-        }
-        if (currentHoveredSelector == data.selector) {
-            currentHoveredSelector = null
-        }
+        updateItemInfoPreview(commandBuilder, tier, isUnlocked, canUpgrade, prevTierName, balance)
 
         sendUpdate(commandBuilder, false)
     }
@@ -344,15 +278,8 @@ class RodShopPage(
     }
 
     companion object {
-        private val HOVERED_CARD_ANCHOR = Anchor().apply {
-            setLeft(Value.of(8))
-            setRight(Value.of(0))
-            setTop(Value.of(0))
-            setBottom(Value.of(0))
-        }
-
-        private val DEFAULT_CARD_ANCHOR = Anchor().apply {
-            setFull(Value.of(0))
-        }
+        private const val COLOR_OWNED = "#7FD08F"
+        private const val COLOR_BAD = "#FF7B72"
+        private const val COLOR_GOLD = "#FFE08A"
     }
 }
