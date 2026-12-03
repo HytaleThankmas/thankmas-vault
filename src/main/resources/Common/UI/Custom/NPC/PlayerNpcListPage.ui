@@ -1,47 +1,77 @@
 $C = "../Common.ui";
 
-$C.@PageOverlay {
-  Anchor: (Width: 980, Left: 0);
-}
+Group #Root {
+  Anchor: (Full: 0);
+  LayoutMode: CenterMiddle;
 
-$C.@DecoratedContainer {
-  Anchor: (Width: 840, Left: 40);
-  Padding: (Top: 25, Bottom: 40);
+  Group #Stage {
+    Anchor: (Width: 1920, Height: 1080);
 
-  #Title {
-    Label #PageTitle {
-      Style: (...$C.@TitleStyle, HorizontalAlignment: Center);
-      Padding: (Horizontal: 19);
-      Text: "Player NPCs";
-    }
-  }
+    Group #Frame {
+      Anchor: (Top: 105, Left: 510, Width: 900, Height: 870);
+      Background: PatchStyle(TexturePath: "../ThankmasKit/panel_frame_green.png", Border: 60);
 
-  #Content {
-    LayoutMode: Top;
-    Padding: (Horizontal: 15, Vertical: 8);
+      Group #Wordmark {
+        Anchor: (Top: 42, Left: 54, Width: 190, Height: 24);
+        Background: (TexturePath: "../ThankmasKit/logo_wordmark.png");
+      }
 
-    Group #SummaryRow {
-      Anchor: (Height: 35);
-      LayoutMode: Left;
-      Padding: (Horizontal: 10, Vertical: 4);
+      Group #Title {
+        Anchor: (Top: 64, Left: 54, Width: 305, Height: 71);
+        Background: (TexturePath: "../ThankmasKit/title_npcs.png");
+      }
 
-      Label #FoundSummary {
-        Style: (FontSize: 18, TextColor: $C.@ColorDefault, RenderBold: true, VerticalAlignment: Center);
-        Text: "Discovered: 0 / 0";
+      Group #Found {
+        Anchor: (Top: 54, Left: 600, Width: 176, Height: 52);
+        Background: PatchStyle(TexturePath: "../ThankmasKit/pill_dark.png", Border: 21);
+
+        Group #FoundIcon {
+          Anchor: (Top: 11, Left: 14, Width: 30, Height: 30);
+          Background: (TexturePath: "../ThankmasKit/icon_star_gold.png");
+        }
+
+        Label #FoundSummary {
+          Anchor: (Top: 0, Left: 52, Width: 116, Height: 52);
+          Style: (FontSize: 21, TextColor: #FFE08A, RenderBold: true, HorizontalAlignment: Start, VerticalAlignment: Center);
+          Text: "";
+        }
+      }
+
+      Button #Close {
+        Anchor: (Top: 50, Left: 786, Width: 60, Height: 60);
+        Style: ButtonStyle(
+          Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_default.png", Border: 20)),
+          Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_hover.png", Border: 20)),
+          Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/close_hover.png", Border: 20)),
+          Sounds: $C.@ButtonSounds,
+        );
+
+        Group #CloseIcon {
+          Anchor: (Top: 15, Left: 15, Width: 30, Height: 30);
+          Background: (TexturePath: "../ThankmasKit/icon_close.png");
+        }
+      }
+
+      Group #Rule {
+        Anchor: (Top: 128, Left: 54, Width: 792, Height: 33);
+        Background: (TexturePath: "../ThankmasKit/divider_orange_792.png");
+      }
+
+      Group #NpcGridContainer {
+        Anchor: (Top: 170, Left: 54, Width: 810, Height: 630);
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: ScrollbarStyle(Spacing: 6, Size: 6, Background: (TexturePath: "../ThankmasKit/bar_track_s.png", Border: 3), Handle: (TexturePath: "../ThankmasKit/bar_fill_flat.png", Border: 3));
+
+        Group #NpcGrid {
+          Anchor: (Width: 792);
+          LayoutMode: LeftCenterWrap;
+        }
       }
     }
 
-    Group #NpcGridContainer {
-      FlexWeight: 1;
-      LayoutMode: TopScrolling;
-      ScrollbarStyle: $C.@DefaultScrollbarStyle;
-      Padding: (Top: 10, Left: 8, Right: 8);
-
-      Group #NpcGrid {
-        LayoutMode: LeftCenterWrap;
-      }
+    Group #XmasTop {
+      Anchor: (Top: 85, Left: 872, Width: 238, Height: 130);
+      Background: (TexturePath: "../ThankmasXmas/stockings_top.png");
     }
   }
 }
-
-$C.@BackButton {}

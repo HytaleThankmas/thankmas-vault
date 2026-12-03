@@ -1,62 +1,54 @@
 $C = "../Common.ui";
 
 Group {
-    Anchor: (Width: 340, Height: 90);
-    Padding: (Horizontal: 1, Vertical: 6);
+  Anchor: (Width: 384, Height: 108);
 
-    Group #CardBorder {
-        Anchor: (Full: 0);
-        Background: #14202c;
-        Padding: (Horizontal: 2, Vertical: 1);
-        LayoutMode: Left;
-        // Item Icon container
+  Button #CardButton {
+    Anchor: (Top: 0, Left: 0, Width: 384, Height: 96);
+    Style: ButtonStyle(
+      Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/row_default.png", Border: 30)),
+      Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/row_hover.png", Border: 30)),
+      Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/row_hover.png", Border: 30)),
+      Sounds: $C.@ButtonSounds,
+    );
 
-        Group #IconContainer {
-            Anchor: (Height: 100, Left: 10);
-            LayoutMode: Left;
-
-            Group #SlotBorder {
-                ItemSlot #ItemIcon {
-                    Anchor: (Width: 64, Height: 64);
-                    ShowQualityBackground: false;
-                }
-
-                AssetImage #CosmeticIcon {
-                    Anchor: (Width: 64, Height: 64);
-                    Visible: false;
-                }
-
-                Label #ItemQuantity {
-                    Anchor: (Right: 4, Bottom: 2);
-                    Style: (FontSize: 13, TextColor: #ffffff, HorizontalAlignment: End, VerticalAlignment: End, RenderBold: true);
-                }
-            }
-        }
-
-        Group #ItemDetils {
-            Anchor: (Height: 30);
-            Padding: (Left: 10);
-            LayoutMode: Top;
-            // Item name
-
-            Label #ItemName {
-                Padding: (Top: 2);
-                Style: (FontSize: 15, TextColor: #e0e8f0, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true, Wrap: true);
-                Text: "Item";
-            }
-            // Cost
-            Group #CostArea {
-                LayoutMode: Left;
-
-                Label #ItemCost {
-                    Style: (FontSize: 13, TextColor: #a0c8e0, RenderBold: true);
-                    Text: "10 Coins";
-                }
-            }
-        }
+    Group #Selected {
+      Anchor: (Top: 0, Left: 0, Width: 384, Height: 96);
+      Background: PatchStyle(TexturePath: "../ThankmasKit/row_selected.png", Border: 36);
+      Visible: false;
     }
 
-    TextButton #BuyButton {
-        Anchor: (Full: 0);
+    Group #SlotBorder {
+      Anchor: (Top: 15, Left: 15, Width: 66, Height: 66);
+      Background: PatchStyle(TexturePath: "../ThankmasKit/slot.png", Border: 30);
+
+      ItemSlot #ItemIcon {
+        Anchor: (Top: 7, Left: 7, Width: 52, Height: 52);
+        ShowQualityBackground: false;
+      }
+
+      AssetImage #CosmeticIcon {
+        Anchor: (Top: 7, Left: 7, Width: 52, Height: 52);
+        Visible: false;
+      }
+
+      Label #ItemQuantity {
+        Anchor: (Top: 0, Left: 0, Width: 60, Height: 62);
+        Style: (FontSize: 14, TextColor: #FFFFFF, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: End);
+        Text: "";
+      }
     }
+
+    Label #ItemName {
+      Anchor: (Top: 16, Left: 96, Width: 276, Height: 34);
+      Style: (FontSize: 22, TextColor: #FFFFFF, RenderBold: true, HorizontalAlignment: Start, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #ItemCost {
+      Anchor: (Top: 52, Left: 96, Width: 276, Height: 28);
+      Style: (FontSize: 17, TextColor: #FFE08A, HorizontalAlignment: Start, VerticalAlignment: Center);
+      Text: "";
+    }
+  }
 }

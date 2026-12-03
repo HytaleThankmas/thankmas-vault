@@ -1,35 +1,25 @@
-$C = "../Common.ui";
-
 Group {
-  Anchor: (Width: 68, Height: 68);
-  Padding: (Horizontal: 4, Vertical: 4);
-  TooltipText: "";
+  Anchor: (Width: 142, Height: 142);
 
   Group #SlotBorder {
-    Anchor: (Full: 0);
-    Background: #1a2530;
-    Padding: (Horizontal: 4, Vertical: 4);
+    Anchor: (Top: 9, Left: 9, Width: 124, Height: 124);
+    Background: PatchStyle(TexturePath: "../ThankmasKit/slot.png", Border: 30);
 
     ItemSlot #FishIcon {
-      Anchor: (Full: 0);
-      ShowQualityBackground: true;
+      Anchor: (Top: 16, Left: 16, Width: 92, Height: 92);
+      ShowQualityBackground: false;
     }
-  }
 
-  Label #FishQuantity {
-    Anchor: (Right: 6, Bottom: 4);
-    Style: (
-      FontSize: 14,
-      TextColor: #ffffff,
-      HorizontalAlignment: End,
-      VerticalAlignment: End,
-      RenderBold: true
-    );
+    Label #FishQuantity {
+      Anchor: (Top: 84, Left: 0, Width: 112, Height: 32);
+      Style: (FontSize: 19, TextColor: #FFFFFF, RenderBold: true, HorizontalAlignment: End, VerticalAlignment: Center);
+      Text: "";
+    }
   }
 
   Group #HoverCatcher {
-      Anchor: (Full: 0);
-      Background: #000000(0.0);
-      TooltipText: "";
-    }
+    Anchor: (Top: 9, Left: 9, Width: 124, Height: 124);
+    Background: #000000(0.0);
+    TooltipText: "";
+  }
 }

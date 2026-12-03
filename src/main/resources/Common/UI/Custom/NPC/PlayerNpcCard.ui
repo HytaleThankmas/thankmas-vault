@@ -1,38 +1,41 @@
-$C = "../Common.ui";
-
 Group {
-  Anchor: (Width: 180, Height: 240);
-  Padding: (Horizontal: 6, Vertical: 8);
+  Anchor: (Width: 198, Height: 240);
 
   Group #CardBorder {
-    Anchor: (Full: 0);
-    Background: #14202c;
-    Padding: (Horizontal: 8, Vertical: 8);
-    LayoutMode: Top;
+    Anchor: (Top: 0, Left: 9, Width: 180, Height: 220);
+    Background: PatchStyle(TexturePath: "../ThankmasKit/panel_inset.png", Border: 30);
 
     Group #PlayerContainer {
-      Anchor: (Width: 150, Height: 150);
-      LayoutMode: CenterMiddle;
-      Background: #0e151e;
+      Anchor: (Top: 14, Left: 15, Width: 150, Height: 150);
+      Background: PatchStyle(TexturePath: "../ThankmasKit/slot.png", Border: 30);
+
+      Group #FoundFrame {
+        Anchor: (Full: 0);
+        Background: PatchStyle(TexturePath: "../ThankmasKit/slot_selected.png", Border: 30);
+        Visible: false;
+      }
 
       AssetImage #PlayerImage {
-        Anchor: (Width: 140, Height: 140);
+        Anchor: (Top: 7, Left: 7, Width: 136, Height: 136);
         Visible: false;
       }
 
       AssetImage #MaskPlayerImage {
-        Anchor: (Width: 140, Height: 140);
+        Anchor: (Top: 7, Left: 7, Width: 136, Height: 136);
         Visible: true;
         MaskTexturePath: "HiddenPlayerMask.png";
       }
 
+      Group #Unknown {
+        Anchor: (Top: 27, Left: 27, Width: 96, Height: 96);
+        Background: (TexturePath: "../ThankmasKit/icon_question.png");
+      }
     }
 
     Label #PlayerName {
-      Anchor: (Height: 26, Top: 8);
-      Style: (FontSize: 16, TextColor: #e0e8f0, HorizontalAlignment: Center, VerticalAlignment: Center, RenderBold: true);
-      Text: "???";
+      Anchor: (Top: 176, Left: 0, Width: 180, Height: 32);
+      Style: (FontSize: 20, TextColor: #9FB0C4, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
     }
-
   }
 }

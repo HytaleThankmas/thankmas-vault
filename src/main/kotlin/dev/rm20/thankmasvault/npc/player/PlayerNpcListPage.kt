@@ -6,7 +6,9 @@ import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime
+import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType
 import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage
+import com.hypixel.hytale.server.core.ui.builder.EventData
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
@@ -35,8 +37,9 @@ class PlayerNpcListPage(
         }
         val totalCount = allPlayerNpcs.size
 
-        commandBuilder.set("#FoundSummary.Text", "Discovered: $foundCount / $totalCount")
+        commandBuilder.set("#FoundSummary.Text", "$foundCount / $totalCount")
         commandBuilder.clear("#NpcGrid")
+        eventBuilder.addEventBinding(CustomUIEventBindingType.Activating, "#Close", EventData.of("Action", "close"), false)
 
         for (i in allPlayerNpcs.indices) {
             val entry = allPlayerNpcs[i]
@@ -53,6 +56,9 @@ class PlayerNpcListPage(
                 commandBuilder.set("$selector #PlayerImage.Visible", true)
                 commandBuilder.set("$selector #MaskPlayerImage.Visible", false)
                 commandBuilder.set("$selector #PlayerName.Text", displayName)
+                commandBuilder.set("$selector #PlayerName.Style.TextColor", "#FFFFFF")
+                commandBuilder.set("$selector #FoundFrame.Visible", true)
+                commandBuilder.set("$selector #Unknown.Visible", false)
             } else {
                 commandBuilder.set("$selector #MaskPlayerImage.AssetPath", imagePath)
                 commandBuilder.set("$selector #MaskPlayerImage.Visible", true)

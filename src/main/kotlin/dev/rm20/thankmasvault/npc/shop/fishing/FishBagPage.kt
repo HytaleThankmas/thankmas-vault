@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import dev.rm20.anglersalmanac.Inventory.FishBagComponent
+import dev.rm20.thankmasvault.economy.EconomyAPI
 import dev.rm20.thankmasvault.utils.CameraUtil
 import javax.annotation.Nonnull
 
@@ -38,6 +39,15 @@ class FishBagPage(
         val fishBag = store.getComponent(playerEntityRef, FishBagComponent.getComponentType())
 
         commandBuilder.clear("#FishGrid")
+        commandBuilder.set("#PlayerBalance.Text", EconomyAPI.getBalance(playerEntityRef, playerEntityRef.store).toString())
+        commandBuilder.set("#SellAllButton.Disabled", true)
+
+        eventBuilder.addEventBinding(
+            CustomUIEventBindingType.Activating,
+            "#Close",
+            EventData.of(FishBagEventData.ACTION, "close"),
+            false
+        )
 
         if (fishBag != null) {
             val bagInventory = fishBag.getInventory()
@@ -68,7 +78,7 @@ class FishBagPage(
                     itemsShown++
                 }
             }
-            commandBuilder.set("#SellAllButton.Text", "Sell all: $totalValue Coins")
+            commandBuilder.set("#SellAllButton.Text", "SELL ALL  ·  $totalValue COINS")
 
             commandBuilder.set("#SellAllButton.Disabled", totalValue <= 0)
         }
@@ -86,6 +96,10 @@ class FishBagPage(
     override fun handleDataEvent(
         @Nonnull ref: Ref<EntityStore?>, @Nonnull store: Store<EntityStore?>, @Nonnull data: FishBagEventData
     ) {
+        if ("close" == data.action) {
+            close()
+            return
+        }
         if ("sell_all" == data.action) {
             val playerEntityRef = playerRef.reference
             if (playerEntityRef == null) return
