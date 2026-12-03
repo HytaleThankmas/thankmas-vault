@@ -38,7 +38,6 @@ object FishMarket {
             return
         }
 
-        EconomyAPI.ensureWallet(player.reference!!, accessor, 0)
         EconomyAPI.deposit(player.reference!!, accessor, totalEarned)
 
         if (commandContext == null) {
@@ -46,7 +45,7 @@ object FishMarket {
                 val playerRef = player.getReference() ?: return
                 val playerRef1 = playerRef.getStore().getComponent(playerRef, PlayerRef.getComponentType()) ?: return
                 val titleMessage = Message.join(Message.raw("You earned $totalEarned coins!"))
-                titleMessage.color(Color.RED)
+                titleMessage.color(Color.GREEN)
                 val subtitleMessage = Message.translation("by selling $fishSold fish")
                 try {
                     val packetHandler = playerRef1.packetHandler

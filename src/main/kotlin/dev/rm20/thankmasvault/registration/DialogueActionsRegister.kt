@@ -6,13 +6,15 @@ import dev.rm20.thankmasvault.npc.shop.fishing.FishBagUIHandler.openFishMarket
 import dev.rm20.thankmasvault.npc.shop.shopKepper.ShopOpener.openShop
 import dev.rm20.anglersalmanac.Inventory.FishBagUIHandler
 import dev.rm20.thankmasvault.fishing.RodShopOpener
+import dev.rm20.thankmasvault.npc.dialogue.DeliveryDialogueIntegration
 import dev.rm20.thankmasvault.npc.player.PlayerNpcListPage
 
 object DialogueActionsRegister {
 
     fun registerDialogueActions() {
-        DialogueActionRegistry.register("openShop", keepCamera = true) { playerRef, npcRef, _ ->
-            openShop(playerRef, npcRef)
+        DialogueActionRegistry.register("openShop", keepCamera = true) { playerRef, npcRef, choice ->
+            val shopId = choice.action?.substringAfter(":", "")?.trim()?.takeIf { it.isNotEmpty() }
+            openShop(playerRef, npcRef, shopId)
         }
 
         DialogueActionRegistry.register("fishMarket", keepCamera = true) { playerRef, npcRef, _ ->
@@ -45,5 +47,7 @@ object DialogueActionsRegister {
             val page = PlayerNpcListPage(playerRef)
             player.pageManager.openCustomPage(ref, ref.store, page)
         }
+
+        DeliveryDialogueIntegration.registerActions()
     }
 }

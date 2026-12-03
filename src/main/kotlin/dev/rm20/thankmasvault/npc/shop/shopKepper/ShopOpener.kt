@@ -17,6 +17,25 @@ import javax.annotation.Nonnull
 
 object ShopOpener {
 
+    private fun resolveShopAsset(shopId: String): VaultShopAsset? {
+        if (shopId.isBlank()) return null
+        return VaultShopAsset.getById(shopId)
+            ?: VaultShopAsset.getAssetMap().assetMap.values.firstOrNull { it.id.equals(shopId, ignoreCase = true) }
+    }
+
+    fun hasAvailableItems(
+        @Nonnull playerRef: PlayerRef,
+        @Nonnull targetRef: Ref<EntityStore>,
+        shopIdOverride: String? = null
+    ): Boolean {
+        val vaultNpcComponent = targetRef.store.getComponent(targetRef, VaultNpcComponent.componentType)
+        val effectiveShopId = shopIdOverride?.takeIf { it.isNotBlank() }
+            ?: vaultNpcComponent?.shopId?.takeIf { it.isNotBlank() }
+            ?: return false
+        val vaultShopAsset = resolveShopAsset(effectiveShopId) ?: return false
+        return ShopPage.computeDisplayedItems(playerRef, vaultShopAsset).isNotEmpty()
+    }
+
     fun openShop(
         playerRef: PlayerRef,
         targetEntityRef: Ref<EntityStore>,
@@ -43,13 +62,13 @@ object ShopOpener {
     fun openShop(
         @Nonnull playerRef: PlayerRef,
         @Nonnull targetRef: Ref<EntityStore>,
+        shopIdOverride: String? = null
     ): Boolean {
-
-
-        val vaultNpcComponent = targetRef.store.getComponent(targetRef, VaultNpcComponent.componentType) ?: return false
-
-        if (vaultNpcComponent.shopId.isEmpty()) return false
-        val vaultShopAsset = VaultShopAsset.getById(vaultNpcComponent.shopId) ?: return false
+        val vaultNpcComponent = targetRef.store.getComponent(targetRef, VaultNpcComponent.componentType)
+        val effectiveShopId = shopIdOverride?.takeIf { it.isNotBlank() }
+            ?: vaultNpcComponent?.shopId?.takeIf { it.isNotBlank() }
+            ?: return false
+        val vaultShopAsset = resolveShopAsset(effectiveShopId) ?: return false
 
 
         // TODO: fix overlapping when spamming open shop
@@ -62,7 +81,7 @@ object ShopOpener {
             }
         }
 
-        openShop(playerRef, targetRef, targetRef.store, vaultShopAsset, vaultNpcComponent.pointId, voiceLine)
+        openShop(playerRef, targetRef, targetRef.store, vaultShopAsset, vaultNpcComponent?.pointId, voiceLine)
         return true
     }
 }

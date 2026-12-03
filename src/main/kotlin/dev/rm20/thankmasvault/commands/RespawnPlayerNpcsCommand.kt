@@ -32,8 +32,8 @@ import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.hypixel.hytale.server.npc.NPCPlugin
-import com.hypixel.hytale.server.npc.components.NPCComponent
-import dev.hardaway.wardrobe.impl.player.PlayerWardrobeComponent
+import com.hypixel.hytale.server.npc.entities.NPCEntity
+import com.melodicalbuild.clothier.impl.player.PlayerClothierComponent
 import dev.rm20.thankmasvault.npc.NpcNameplateHelper
 import dev.rm20.thankmasvault.npc.VaultNpcComponent
 import dev.rm20.thankmasvault.npc.player.AppearanceHelper
@@ -63,7 +63,7 @@ class RespawnPlayerNpcsCommand : AbstractPlayerCommand(
         val roleIndex: Int,
         val vaultConfig: VaultNpcComponent,
         val playerConfig: PlayerNpcComponent,
-        val wardrobeComponent: PlayerWardrobeComponent?,
+        val clothierComponent: PlayerClothierComponent?,
         val deliveryNpc: DeliveryNpc?,
         val existingSkin: PlayerSkin?,
         val targetUsername: String,
@@ -126,9 +126,9 @@ class RespawnPlayerNpcsCommand : AbstractPlayerCommand(
                 val npcEntity = if (npcCompType != null) chunk.getComponent(i, npcCompType) else null
                 val roleIndex = npcEntity?.roleIndex ?: AssetMapWithIndexes.NOT_FOUND
 
-                val wardrobeComp = try {
-                    val wType = PlayerWardrobeComponent.getComponentType()
-                    if (wType != null) chunk.getComponent(i, wType)?.clone() else null
+                val clothierComp = try {
+                    val cType = PlayerClothierComponent.getComponentType()
+                    if (cType != null) chunk.getComponent(i, cType)?.clone() else null
                 } catch (_: Throwable) {
                     null
                 }
@@ -187,7 +187,7 @@ class RespawnPlayerNpcsCommand : AbstractPlayerCommand(
                         roleIndex = roleIndex,
                         vaultConfig = finalVaultComp,
                         playerConfig = finalPlayerNpcComp,
-                        wardrobeComponent = wardrobeComp,
+                        clothierComponent = clothierComp,
                         deliveryNpc = deliveryComp,
                         existingSkin = existingSkin,
                         targetUsername = displayName,
@@ -300,7 +300,7 @@ class RespawnPlayerNpcsCommand : AbstractPlayerCommand(
                                 entityStore.putComponent(newEntityRef, PlayerSkinComponent.getComponentType(), skinComp)
                             }
 
-                            // Build and apply model with wardrobe and custom attachments preserved
+                            // Build and apply model with clothier and custom attachments preserved
                             val savedData = AppearanceHelper.jsonToModelData(snapshot.vaultConfig.attachmentsJson)
                             val effectiveData = if (snapshot.vaultConfig.model.isNotBlank()) {
                                 savedData.copy(modelAssetId = snapshot.vaultConfig.model)
@@ -330,15 +330,15 @@ class RespawnPlayerNpcsCommand : AbstractPlayerCommand(
                                 newEntityRef, PlayerNpcComponent.componentType, snapshot.playerConfig
                             )
 
-                            // Restore PlayerWardrobeComponent if previously equipped
-                            val wardrobe = snapshot.wardrobeComponent
-                            if (wardrobe != null) {
+                            // Restore PlayerClothierComponent if previously equipped
+                            val clothier = snapshot.clothierComponent
+                            if (clothier != null) {
                                 try {
-                                    val wType = PlayerWardrobeComponent.getComponentType()
-                                    if (wType != null) {
-                                        val clonedWardrobe = wardrobe.clone()
-                                        if (clonedWardrobe != null) {
-                                            entityStore.putComponent(newEntityRef, wType, clonedWardrobe)
+                                    val cType = PlayerClothierComponent.getComponentType()
+                                    if (cType != null) {
+                                        val clonedClothier = clothier.clone()
+                                        if (clonedClothier != null) {
+                                            entityStore.putComponent(newEntityRef, cType, clonedClothier)
                                         }
                                     }
                                 } catch (_: Throwable) {

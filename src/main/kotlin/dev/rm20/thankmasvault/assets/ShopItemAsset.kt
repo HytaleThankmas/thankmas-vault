@@ -6,7 +6,7 @@ import com.hypixel.hytale.assetstore.map.DefaultAssetMap
 import com.hypixel.hytale.server.core.Message
 import com.hypixel.hytale.server.core.inventory.ItemStack
 import com.hypixel.hytale.server.npc.util.InventoryHelper
-import dev.hardaway.wardrobe.impl.cosmetic.CosmeticAsset
+import com.melodicalbuild.clothier.impl.cosmetic.CosmeticAsset
 import dev.rm20.thankmasvault.npc.player.PlayerNpcAPI
 import dev.rm20.thankmasvault.utils.TranslationUtil
 import gg.ginco.jellyparty.codec.AssetBase
@@ -40,6 +40,9 @@ class ShopItemAsset : AssetBase<ShopItemAsset>() {
     @SerialName("Quantity")
     var quantity: Int = 1
 
+    @SerialName("MaxInInventory")
+    var maxInInventory: Int? = null
+
     @SerialName("DisplayName")
     var displayName: String? = null
         get() = TranslationUtil.resolve(field)
@@ -51,8 +54,8 @@ class ShopItemAsset : AssetBase<ShopItemAsset>() {
     @SerialName("RequiredPlayerNpc")
     var requiredPlayerNpc: String? = null
 
-    @SerialName("RequiredActiveQuest")
-    var requiredActiveQuest: String? = null
+    @SerialName("RequiredCompletedQuest")
+    var requiredCompletedQuest: String? = null
 
     @SerialName("ShopId")
     var shopId: String? = null
@@ -93,7 +96,7 @@ class ShopItemAsset : AssetBase<ShopItemAsset>() {
     }
 
     fun getEffectiveRequiredQuest(): String? {
-        return requiredActiveQuest?.takeIf { it.isNotBlank() }
+        return requiredCompletedQuest?.takeIf { it.isNotBlank() }
     }
 
     val isCosmetic: Boolean

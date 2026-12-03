@@ -25,6 +25,7 @@ tasks.named<Jar>("jar") {
 repositories {
     mavenCentral()
     maven { url = uri("https://jitpack.io") }
+    maven { url = uri("https://gitlab.melodicalbuild.com/api/v4/projects/62/packages/maven") }
 }
 
 dependencies {
@@ -33,6 +34,7 @@ dependencies {
     ksp("gg.ginco:hytale-codec-processor:1.2.1")
     // implementation("com.github.rm20killer:CodecAnnotation:ac9cf6574a")
     compileOnly(files("../../libs/AnglersAlmanac-1.2.2-Thankmas.jar"))
-    compileOnly(files("../../libs/Wardrobe-0.3.5+0.8.0-pre.7.jar"))
+    compileOnly("com.melodicalbuild:clothier:1.0.0")
     compileOnly(project(":plugins:thankmas-delivery"))
+
 }
