@@ -43,6 +43,7 @@ object CameraUtil {
     }
 
     fun isNpcBeingInteractedWith(npcRef: Ref<EntityStore>): Boolean {
+        if (activeNpcForPlayer.isEmpty()) return false
         return activeNpcForPlayer.values.any { it == npcRef }
     }
 

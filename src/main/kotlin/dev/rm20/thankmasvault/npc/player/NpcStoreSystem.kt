@@ -23,7 +23,11 @@ class NpcStoreSystem : RefSystem<EntityStore>() {
         val config = store.getComponent(ref, VaultNpcComponent.componentType) ?: return
         store.externalData.world.execute {
             if (ref.isValid) {
-                AppearanceHelper.applySavedAppearance(ref, store, config)
+                if (reason == AddReason.LOAD) {
+                    AppearanceHelper.applySavedAppearance(ref, store, config)
+                } else {
+                    AppearanceHelper.applyPostLoadState(ref, store, config)
+                }
             }
         }
     }

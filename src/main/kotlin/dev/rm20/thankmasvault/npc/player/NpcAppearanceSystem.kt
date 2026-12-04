@@ -21,12 +21,12 @@ class NpcAppearanceSystem : RefChangeSystem<EntityStore, VaultNpcComponent>() {
         store: Store<EntityStore>,
         commandBuffer: CommandBuffer<EntityStore>
     ) {
-            store.externalData.world.execute {
-                if (ref.isValid) {
-                    AppearanceHelper.applySavedAppearance(ref, store, component)
-                }
+        // Initial load and spawn appearance are handled by NpcLoadSystem (Holder) and NpcStoreSystem (Ref post-load).
+        store.externalData.world.execute {
+            if (ref.isValid) {
+                AppearanceHelper.markEntityDirty(ref, store)
             }
-
+        }
     }
 
     override fun onComponentSet(
@@ -36,12 +36,13 @@ class NpcAppearanceSystem : RefChangeSystem<EntityStore, VaultNpcComponent>() {
         store: Store<EntityStore>,
         commandBuffer: CommandBuffer<EntityStore>
     ) {
-            store.externalData.world.execute {
-                if (ref.isValid) {
-                    AppearanceHelper.applySavedAppearance(ref, store, newComponent)
-                }
+        store.externalData.world.execute {
+            if (ref.isValid) {
+                AppearanceHelper.markEntityDirty(ref, store)
             }
-
+        }
+        if (oldComponent == newComponent) return
+        AppearanceHelper.applySavedAppearance(ref, store, newComponent)
     }
 
     override fun onComponentRemoved(

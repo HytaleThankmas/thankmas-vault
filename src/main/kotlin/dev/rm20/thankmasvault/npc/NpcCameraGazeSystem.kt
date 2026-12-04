@@ -16,7 +16,7 @@ import com.hypixel.hytale.server.core.modules.interaction.Interactions
 import com.hypixel.hytale.server.core.modules.physics.util.PhysicsMath
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.hypixel.hytale.server.npc.systems.SteeringSystem
-import dev.rm20.thankmasvault.npc.player.AppearanceHelper
+import dev.rm20.thankmasvault.npc.player.PlayerNpcComponent
 import dev.rm20.thankmasvault.utils.CameraUtil
 import dev.rm20.thankmasvault.utils.getPoint
 import java.util.function.BiConsumer
@@ -28,6 +28,7 @@ class NpcCameraGazeSystem : TickingSystem<EntityStore>() {
         private const val DEFAULT_EYE_HEIGHT: Double = 1.6
 
         private val VAULT_NPC_TYPE = VaultNpcComponent.componentType
+        private val PLAYER_NPC_TYPE = PlayerNpcComponent.componentType
         private val TRANSFORM_TYPE = TransformComponent.getComponentType()
         private val HEAD_ROT_TYPE = HeadRotation.getComponentType()
         private val MODEL_TYPE = ModelComponent.getComponentType()
@@ -55,26 +56,19 @@ class NpcCameraGazeSystem : TickingSystem<EntityStore>() {
             for (i in 0 until size) {
                 val ref = chunk.getReferenceTo(i)
                 if (!ref.isValid) continue
-                if (AppearanceHelper.isStatue(ref, store)) {
+                val vaultNpc = chunk.getComponent(i, VAULT_NPC_TYPE) ?: continue
+                val isStatue = vaultNpc.isStatue || chunk.getComponent(i, PLAYER_NPC_TYPE)?.isStatue == true
+                if (isStatue) {
                     val transform = chunk.getComponent(i, TRANSFORM_TYPE)
                     val headRotation = chunk.getComponent(i, HEAD_ROT_TYPE)
-                    val vaultNpc = chunk.getComponent(i, VAULT_NPC_TYPE)
                     if (transform != null && headRotation != null) {
-                        if (vaultNpc != null) {
-                            dev.rm20.thankmasvault.npc.statue.StatueOrientationService.tickStatueOrientation(
-                                ref, store, vaultNpc, transform, headRotation
-                            )
-                        } else {
-                            val bodyYaw = transform.rotation.yaw()
-                            if (headRotation.rotation.pitch() != 0f || headRotation.rotation.yaw() != bodyYaw || headRotation.rotation.roll() != 0f) {
-                                headRotation.rotation.set(0f, bodyYaw, 0f)
-                            }
-                        }
+                        dev.rm20.thankmasvault.npc.statue.StatueOrientationService.tickStatueOrientation(
+                            ref, store, vaultNpc, transform, headRotation
+                        )
                     }
                     continue
                 }
 
-                val vaultNpc = chunk.getComponent(i, VAULT_NPC_TYPE) ?: continue
                 val pointId = vaultNpc.pointId
 
                 val cameraPos = if (pointId.isNotEmpty()) {

@@ -32,6 +32,7 @@ import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.hypixel.hytale.server.npc.NPCPlugin
+import com.hypixel.hytale.server.npc.components.NPCComponent
 import com.hypixel.hytale.server.npc.entities.NPCEntity
 import com.melodicalbuild.clothier.impl.player.PlayerClothierComponent
 import dev.rm20.thankmasvault.npc.NpcNameplateHelper

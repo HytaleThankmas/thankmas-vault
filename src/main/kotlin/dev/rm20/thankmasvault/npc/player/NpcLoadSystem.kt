@@ -30,7 +30,6 @@ class NpcLoadSystem : HolderSystem<EntityStore>() {
         store: Store<EntityStore>
     ) {
         val config = holder.getComponent(VaultNpcComponent.componentType) ?: return
-        AppearanceHelper.applySavedAppearance(holder, config)
 
         val dType = DeliveryNpc.getComponentType()
         if (dType != null) {

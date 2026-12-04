@@ -338,6 +338,9 @@ class VaultNpcPage(
 
             commandBuilder.set("#StatueOverlayGroup.Visible", isStatue)
             commandBuilder.set("#StatueRotationGroup.Visible", isStatue)
+            commandBuilder.set("#PoseGroup.Visible", !isStatue)
+            commandBuilder.set("#MainHandGroup.Visible", !isStatue)
+            commandBuilder.set("#OffHandGroup.Visible", !isStatue)
             commandBuilder.set("#DeliveryNpcGroup.Visible", !isStatue)
         } else {
             commandBuilder.set("#PlayerAppearanceGroup.Visible", false)
@@ -482,18 +485,23 @@ class VaultNpcPage(
             if (config.model != newModel) {
                 config.model = newModel
                 changed = true
+                val toSave = config
                 store.externalData.world.execute {
                     if (targetEntityRef.isValid) {
+                        store.putComponent(targetEntityRef, VaultNpcComponent.componentType, toSave)
                         if (newModel.isNotBlank()) {
                             val applied = AppearanceHelper.applyModelToNpc(targetEntityRef, store, newModel)
                             if (applied) {
+                                if (toSave.isStatue) {
+                                    AppearanceHelper.enforceStatueState(targetEntityRef, store, toSave.statueOverlay)
+                                }
                                 playerRef.sendMessage(Message.raw("[VaultNPC] Changed model to '$newModel'."))
                             } else {
                                 playerRef.sendMessage(Message.raw("[VaultNPC] Warning: Model '$newModel' not found in asset map."))
                             }
                         } else {
                             if (AppearanceHelper.isPlayerNpc(targetEntityRef, store)) {
-                                AppearanceHelper.applySavedAppearance(targetEntityRef, store, config)
+                                AppearanceHelper.applySavedAppearance(targetEntityRef, store, toSave)
                             }
                             playerRef.sendMessage(Message.raw("[VaultNPC] Reset to default model."))
                         }
@@ -553,6 +561,12 @@ class VaultNpcPage(
                         if (targetEntityRef.isValid) {
                             if (makeStatue) {
                                 // statue
+                                config.pose = "IdleStatue"
+                                config.mainHandItem = ""
+                                config.offHandItem = ""
+                                playerNpcComp.pose = "IdleStatue"
+                                playerNpcComp.mainHandItem = ""
+                                playerNpcComp.offHandItem = ""
                                 if (dType != null) {
                                     val curr = store.getComponent(targetEntityRef, dType)
                                     if (curr != null && curr.recipient()) {
@@ -569,6 +583,9 @@ class VaultNpcPage(
                                 updateCmd.set("#StatueRotationGroup.Visible", true)
                                 val currentDeg = dev.rm20.thankmasvault.npc.statue.StatueOrientationService.getStatueYawDegrees(targetEntityRef, store)
                                 updateCmd.set("#StatueRotationField.Value", Math.round(currentDeg).toString())
+                                updateCmd.set("#PoseGroup.Visible", false)
+                                updateCmd.set("#MainHandGroup.Visible", false)
+                                updateCmd.set("#OffHandGroup.Visible", false)
                                 updateCmd.set("#DeliveryNpcGroup.Visible", false)
                                 sendUpdate(updateCmd, false)
                                 playerRef.sendMessage(Message.raw("[VaultNPC] Switched NPC to Statue mode (interactions & gaze disabled)."))
@@ -602,6 +619,9 @@ class VaultNpcPage(
                                 val updateCmd = UICommandBuilder()
                                 updateCmd.set("#StatueOverlayGroup.Visible", false)
                                 updateCmd.set("#StatueRotationGroup.Visible", false)
+                                updateCmd.set("#PoseGroup.Visible", true)
+                                updateCmd.set("#MainHandGroup.Visible", true)
+                                updateCmd.set("#OffHandGroup.Visible", true)
                                 updateCmd.set("#DeliveryNpcGroup.Visible", true)
                                 updateCmd.set("#DeliveryKindDropdown.Value", "recipient")
                                 updateCmd.set("#DeliveryIdField.Value", autoId)

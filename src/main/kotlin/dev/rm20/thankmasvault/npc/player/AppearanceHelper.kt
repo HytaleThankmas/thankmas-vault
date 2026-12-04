@@ -20,6 +20,8 @@ import com.hypixel.hytale.server.core.cosmetics.CosmeticsModule
 import com.hypixel.hytale.server.core.cosmetics.PlayerSkinGradientSet
 import com.hypixel.hytale.server.core.cosmetics.PlayerSkinPart
 import com.hypixel.hytale.server.core.entity.AnimationUtils
+import com.hypixel.hytale.server.core.entity.Dirty
+import com.hypixel.hytale.server.core.entity.Frozen
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent
 import com.hypixel.hytale.server.core.inventory.InventoryComponent
 import com.hypixel.hytale.server.core.inventory.ItemStack
@@ -42,6 +44,17 @@ import java.util.concurrent.CompletableFuture
 object AppearanceHelper {
 
     private const val DEFAULT_PLAYER_MODEL_NAME = "Player"
+    private val STRIP_UNDERSCORE_SPACE = Regex("[_ ]")
+
+    private val modelAnimSetMapField by lazy {
+        ModelAsset::class.java.getDeclaredField("animationSetMap").apply { isAccessible = true }
+    }
+    private val activeAnimOutdatedField by lazy {
+        ActiveAnimationComponent::class.java.getDeclaredField("isNetworkOutdated").apply { isAccessible = true }
+    }
+    private val stateSupportInteractablePlayersField by lazy {
+        StateSupport::class.java.getDeclaredField("interactablePlayers").apply { isAccessible = true }
+    }
 
     fun createPoseAnimationSet(pose: dev.rm20.thankmasvault.assets.PoseInfo): ModelAsset.AnimationSet {
         val anim = ModelAsset.Animation(
@@ -70,9 +83,7 @@ object AppearanceHelper {
                 var animSets = modelAsset.animationSetMap
                 if (animSets !is HashMap) {
                     animSets = HashMap(animSets)
-                    val field = ModelAsset::class.java.getDeclaredField("animationSetMap")
-                    field.isAccessible = true
-                    field.set(modelAsset, animSets)
+                    modelAnimSetMapField.set(modelAsset, animSets)
                 }
                 for (pose in poses) {
                     if (pose.name.isNotBlank() && pose.animation.isNotBlank()) {
@@ -149,9 +160,7 @@ object AppearanceHelper {
         }
         activeAnim.setPlayingAnimation(AnimationSlot.Status, matchedPose)
         try {
-            val field = ActiveAnimationComponent::class.java.getDeclaredField("isNetworkOutdated")
-            field.isAccessible = true
-            field.setBoolean(activeAnim, true)
+            activeAnimOutdatedField.setBoolean(activeAnim, true)
         } catch (_: Throwable) {}
 
         AnimationUtils.playAnimation(ref, AnimationSlot.Status, null, matchedPose, true, store)
@@ -162,9 +171,9 @@ object AppearanceHelper {
         val activeAnim = store.getComponent(ref, ActiveAnimationComponent.getComponentType())
         activeAnim?.setPlayingAnimation(AnimationSlot.Status, null)
         try {
-            val field = ActiveAnimationComponent::class.java.getDeclaredField("isNetworkOutdated")
-            field.isAccessible = true
-            field.setBoolean(activeAnim, true)
+            if (activeAnim != null) {
+                activeAnimOutdatedField.setBoolean(activeAnim, true)
+            }
         } catch (_: Throwable) {}
 
         AnimationUtils.stopAnimation(ref, AnimationSlot.Status, true, store)
@@ -215,63 +224,6 @@ object AppearanceHelper {
         utility.setOutdatedEquipment(true)
     }
 
-    fun equipItemsToNpc(
-        holder: Holder<EntityStore>,
-        mainHandItem: String?,
-        offHandItem: String?
-    ) {
-        val cleanMain = mainHandItem?.trim() ?: ""
-        val cleanOff = offHandItem?.trim() ?: ""
-
-        val hasMain = cleanMain.isNotBlank() && !cleanMain.equals("None", ignoreCase = true) && !cleanMain.equals("Empty", ignoreCase = true)
-        val mainSlot: Byte = if (hasMain) 0.toByte() else InventoryComponent.INACTIVE_SLOT_INDEX.toByte()
-        var hotbar = holder.getComponent(InventoryComponent.Hotbar.getComponentType())
-        if (hotbar == null) {
-            val container = SimpleItemContainer(1)
-            if (hasMain) {
-                container.setItemStackForSlot(0, ItemStack(cleanMain, 1))
-            }
-            hotbar = InventoryComponent.Hotbar(container, mainSlot)
-            holder.putComponent(InventoryComponent.Hotbar.getComponentType(), hotbar)
-        } else {
-            if (hotbar.inventory.capacity < 1) {
-                hotbar.ensureCapacity(1.toShort(), ObjectArrayList())
-            }
-            if (hasMain) {
-                hotbar.inventory.setItemStackForSlot(0, ItemStack(cleanMain, 1))
-            } else {
-                hotbar.inventory.setItemStackForSlot(0, ItemStack.EMPTY)
-            }
-            hotbar = InventoryComponent.Hotbar(hotbar.inventory, mainSlot)
-            holder.putComponent(InventoryComponent.Hotbar.getComponentType(), hotbar)
-        }
-        hotbar.setOutdatedEquipment(true)
-
-        val hasOff = cleanOff.isNotBlank() && !cleanOff.equals("None", ignoreCase = true) && !cleanOff.equals("Empty", ignoreCase = true)
-        val offSlot: Byte = if (hasOff) 0.toByte() else InventoryComponent.INACTIVE_SLOT_INDEX.toByte()
-        var utility = holder.getComponent(InventoryComponent.Utility.getComponentType())
-        if (utility == null) {
-            val container = SimpleItemContainer(1)
-            if (hasOff) {
-                container.setItemStackForSlot(0, ItemStack(cleanOff, 1))
-            }
-            utility = InventoryComponent.Utility(container, offSlot)
-            holder.putComponent(InventoryComponent.Utility.getComponentType(), utility)
-        } else {
-            if (utility.inventory.capacity < 1) {
-                utility.ensureCapacity(1.toShort(), ObjectArrayList())
-            }
-            if (hasOff) {
-                utility.inventory.setItemStackForSlot(0, ItemStack(cleanOff, 1))
-            } else {
-                utility.inventory.setItemStackForSlot(0, ItemStack.EMPTY)
-            }
-            utility = InventoryComponent.Utility(utility.inventory, offSlot)
-            holder.putComponent(InventoryComponent.Utility.getComponentType(), utility)
-        }
-        utility.setOutdatedEquipment(true)
-    }
-
     fun isPlayerNpc(ref: Ref<EntityStore>, store: Store<EntityStore>): Boolean {
         if (!ref.isValid) return false
 
@@ -294,44 +246,6 @@ object AppearanceHelper {
         val npcComponentType = NPCComponent.getComponentType()
         if (npcComponentType != null) {
             val npcEntity = store.getComponent(ref, npcComponentType)
-            if (npcEntity != null) {
-                val roleName = npcEntity.roleName
-                if (roleName != null && roleName.contains("Player", ignoreCase = true)) {
-                    return true
-                }
-                val role = npcEntity.role
-                if (role != null) {
-                    val appearance = role.appearanceName
-                    if (appearance != null && appearance.contains("Player", ignoreCase = true)) {
-                        return true
-                    }
-                }
-            }
-        }
-
-        return false
-    }
-
-    fun isPlayerNpc(holder: Holder<EntityStore>): Boolean {
-        if (holder.getComponent(PlayerNpcComponent.componentType) != null) {
-            return true
-        }
-        if (holder.getComponent(PlayerSkinComponent.getComponentType()) != null) {
-            return true
-        }
-        val vaultComp = holder.getComponent(VaultNpcComponent.componentType)
-        if (vaultComp != null && vaultComp.skinJson.isNotBlank()) {
-            return true
-        }
-        val modelComp = holder.getComponent(ModelComponent.getComponentType())
-        val assetId = modelComp?.model?.modelAssetId
-        if (assetId != null && (assetId.equals(DEFAULT_PLAYER_MODEL_NAME, ignoreCase = true) || assetId.contains("Player", ignoreCase = true))) {
-            return true
-        }
-
-        val npcComponentType = NPCComponent.getComponentType()
-        if (npcComponentType != null) {
-            val npcEntity = holder.getComponent(npcComponentType)
             if (npcEntity != null) {
                 val roleName = npcEntity.roleName
                 if (roleName != null && (roleName.contains("Player", ignoreCase = true) || roleName.contains("Statue", ignoreCase = true))) {
@@ -379,33 +293,6 @@ object AppearanceHelper {
         return false
     }
 
-    fun isStatue(holder: Holder<EntityStore>): Boolean {
-        val playerNpc = holder.getComponent(PlayerNpcComponent.componentType)
-        if (playerNpc != null && playerNpc.isStatue) return true
-        val vaultComp = holder.getComponent(VaultNpcComponent.componentType)
-        if (vaultComp != null && vaultComp.isStatue) return true
-
-        val npcCompType = NPCComponent.getComponentType()
-        if (npcCompType != null) {
-            val npcEntity = holder.getComponent(npcCompType)
-            if (npcEntity != null) {
-                val roleName = npcEntity.roleName
-                if (roleName != null && roleName.contains("Statue", ignoreCase = true)) {
-                    return true
-                }
-            }
-        }
-
-        if (isPlayerNpc(holder)) {
-            val dType = DeliveryNpc.getComponentType()
-            val deliveryNpc = if (dType != null) holder.getComponent(dType) else null
-            if (deliveryNpc == null || !deliveryNpc.recipient()) {
-                return true
-            }
-        }
-        return false
-    }
-
     fun applyStatueOverlay(ref: Ref<EntityStore>, store: Store<EntityStore>, overlayName: String? = "stone") {
         if (!ref.isValid) return
         var controller = store.getComponent(ref, EffectControllerComponent.getComponentType())
@@ -414,7 +301,7 @@ object AppearanceHelper {
             store.putComponent(ref, EffectControllerComponent.getComponentType(), controller)
         }
 
-        clearStatueOverlay(ref, store)
+        clearStatueEffectsOnly(ref, store)
 
         val cleanOverlay = overlayName?.trim()?.lowercase() ?: "stone"
         if (cleanOverlay.isBlank() || cleanOverlay == "none") {
@@ -436,24 +323,28 @@ object AppearanceHelper {
         }
     }
 
-    fun clearStatueOverlay(ref: Ref<EntityStore>, store: Store<EntityStore>) {
+    private fun clearStatueEffectsOnly(ref: Ref<EntityStore>, store: Store<EntityStore>) {
         if (!ref.isValid) return
-        val controller = store.getComponent(ref, EffectControllerComponent.getComponentType())
-        if (controller != null) {
-            val allEffectKeys = listOf(
-                "Statue_Stone", "Statue/Statue_Stone", "Stoneskin", "Tests/Stoneskin",
-                "Statue_Bronze", "Statue/Statue_Bronze",
-                "Statue_Gold", "Statue/Statue_Gold"
-            )
-            for (effectKey in allEffectKeys) {
-                val idx = EntityEffect.getAssetMap().getIndex(effectKey)
-                if (idx != AssetMapWithIndexes.NOT_FOUND && controller.activeEffects.containsKey(idx)) {
-                    controller.removeEffect(ref, idx, store)
-                }
+        val controller = store.getComponent(ref, EffectControllerComponent.getComponentType()) ?: return
+        val allEffectKeys = listOf(
+            "Statue_Stone", "Statue/Statue_Stone", "Stoneskin", "Tests/Stoneskin",
+            "Statue_Bronze", "Statue/Statue_Bronze",
+            "Statue_Gold", "Statue/Statue_Gold"
+        )
+        for (effectKey in allEffectKeys) {
+            val idx = EntityEffect.getAssetMap().getIndex(effectKey)
+            if (idx != AssetMapWithIndexes.NOT_FOUND && controller.activeEffects.containsKey(idx)) {
+                controller.removeEffect(ref, idx, store)
             }
         }
+    }
+
+    fun clearStatueOverlay(ref: Ref<EntityStore>, store: Store<EntityStore>) {
+        if (!ref.isValid) return
+        clearStatueEffectsOnly(ref, store)
 
         // Restore active NPC role if it was set to Statue_NPC
+        store.tryRemoveComponent(ref, Frozen.getComponentType())
         val npcCompType = NPCComponent.getComponentType()
         if (npcCompType != null) {
             val npcEntity = store.getComponent(ref, npcCompType)
@@ -525,13 +416,15 @@ object AppearanceHelper {
 
         try {
             store.tryRemoveComponent(ref, Interactable.getComponentType())
-            store.tryRemoveComponent(ref, Interactions.getComponentType())
+            store.ensureComponent(ref, Targetable.getComponentType())
+            store.putComponent(ref, Frozen.getComponentType(), Frozen.get())
         } catch (_: IllegalStateException) {
             try {
                 store.externalData.world.execute {
                     if (ref.isValid) {
                         store.tryRemoveComponent(ref, Interactable.getComponentType())
-                        store.tryRemoveComponent(ref, Interactions.getComponentType())
+                        store.ensureComponent(ref, Targetable.getComponentType())
+                        store.putComponent(ref, Frozen.getComponentType(), Frozen.get())
                     }
                 }
             } catch (_: Throwable) {}
@@ -539,22 +432,37 @@ object AppearanceHelper {
         try {
             val stateSupport = store.getComponent(ref, StateSupport.getComponentType())
             if (stateSupport != null) {
-                val field = StateSupport::class.java.getDeclaredField("interactablePlayers")
-                field.isAccessible = true
-                val set = field.get(stateSupport) as? MutableSet<*>
+                val set = stateSupportInteractablePlayersField.get(stateSupport) as? MutableSet<*>
                 set?.clear()
             }
         } catch (_: Throwable) {}
 
-        val pose = store.getComponent(ref, PlayerNpcComponent.componentType)?.pose
-            ?: store.getComponent(ref, VaultNpcComponent.componentType)?.pose
-        if (pose.isNullOrBlank() || pose.equals("None", ignoreCase = true)) {
-            for (slot in AnimationSlot.VALUES) {
-                AnimationUtils.stopAnimation(ref, slot, true, store)
-            }
-        }
+        applyPose(ref, store, "IdleStatue")
 
+        equipItems(ref, store, "", "")
         applyStatueOverlay(ref, store, overlayName)
+    }
+
+    fun markEntityDirty(ref: Ref<EntityStore>, store: Store<EntityStore>) {
+        if (!ref.isValid) return
+        val dirtyType = Dirty.getComponentType()
+        val dirty = store.getComponent(ref, dirtyType)
+        if (dirty != null) {
+            dirty.forceMarkDirty()
+        } else {
+            store.putComponent(ref, dirtyType, Dirty(null, true))
+        }
+    }
+
+    private fun resolveModelAsset(modelAssetId: String): Pair<String, ModelAsset>? {
+        val cleanModel = modelAssetId.trim()
+        if (cleanModel.isBlank()) return null
+        val assetMap = ModelAsset.getAssetMap()
+        val exact = assetMap.getAsset(cleanModel)
+        if (exact != null) return cleanModel to exact
+        val matchedKey = assetMap.assetMap.keys.firstOrNull { it.equals(cleanModel, ignoreCase = true) } ?: return null
+        val matched = assetMap.getAsset(matchedKey) ?: return null
+        return matchedKey to matched
     }
 
     fun applyModelToNpc(
@@ -564,26 +472,14 @@ object AppearanceHelper {
         scale: Float = 1.0f
     ): Boolean {
         if (!npcRef.isValid) return false
-        val cleanModel = modelAssetId.trim()
-        if (cleanModel.isBlank()) return false
-        val asset = ModelAsset.getAssetMap().getAsset(cleanModel) ?: return false
+        val (resolvedId, asset) = resolveModelAsset(modelAssetId) ?: return false
+        if (!resolvedId.equals(DEFAULT_PLAYER_MODEL_NAME, ignoreCase = true)) {
+            store.tryRemoveComponent(npcRef, PlayerSkinComponent.getComponentType())
+        }
         val model = Model.createScaledModel(asset, if (scale > 0f) scale else 1.0f, null)
         store.putComponent(npcRef, ModelComponent.getComponentType(), ModelComponent(model))
         store.putComponent(npcRef, PersistentModel.getComponentType(), PersistentModel(model.toReference()))
-        return true
-    }
-
-    fun applyModelToNpc(
-        holder: Holder<EntityStore>,
-        modelAssetId: String,
-        scale: Float = 1.0f
-    ): Boolean {
-        val cleanModel = modelAssetId.trim()
-        if (cleanModel.isBlank()) return false
-        val asset = ModelAsset.getAssetMap().getAsset(cleanModel) ?: return false
-        val model = Model.createScaledModel(asset, if (scale > 0f) scale else 1.0f, null)
-        holder.putComponent(ModelComponent.getComponentType(), ModelComponent(model))
-        holder.putComponent(PersistentModel.getComponentType(), PersistentModel(model.toReference()))
+        markEntityDirty(npcRef, store)
         return true
     }
 
@@ -645,7 +541,7 @@ object AppearanceHelper {
                 map.keys.firstOrNull {
                     it.equals(partName, ignoreCase = true) ||
                             it.equals(partName.replace(' ', '_'), ignoreCase = true) ||
-                            it.replace("[_ ]".toRegex(), "").equals(partName.replace("[_ ]".toRegex(), ""), ignoreCase = true)
+                            STRIP_UNDERSCORE_SPACE.replace(it, "").equals(STRIP_UNDERSCORE_SPACE.replace(partName, ""), ignoreCase = true)
                 }
             } ?: return null
 
@@ -851,7 +747,7 @@ object AppearanceHelper {
                 map.keys.firstOrNull {
                     it.equals(partName, ignoreCase = true) ||
                             it.equals(partName.replace(' ', '_'), ignoreCase = true) ||
-                            it.replace("[_ ]".toRegex(), "").equals(partName.replace("[_ ]".toRegex(), ""), ignoreCase = true)
+                            STRIP_UNDERSCORE_SPACE.replace(it, "").equals(STRIP_UNDERSCORE_SPACE.replace(partName, ""), ignoreCase = true)
                 }
             } ?: map.values.firstOrNull { it.id.equals(partName, ignoreCase = true) }?.id ?: return rawId
 
@@ -1179,7 +1075,9 @@ object AppearanceHelper {
                 }
             }
 
-            equipItems(npcRef, store, mainHand, offHand)
+            val effectiveMainHand = if (statue) "" else mainHand
+            val effectiveOffHand = if (statue) "" else offHand
+            equipItems(npcRef, store, effectiveMainHand, effectiveOffHand)
 
             // Attach PlayerNpcComponent
             var playerNpcComp = store.getComponent(npcRef, PlayerNpcComponent.componentType)
@@ -1192,8 +1090,8 @@ object AppearanceHelper {
             if (modelToApply != null) {
                 playerNpcComp.attachmentsJson = modelAttachmentsToJson(modelToApply)
             }
-            playerNpcComp.mainHandItem = mainHand
-            playerNpcComp.offHandItem = offHand
+            playerNpcComp.mainHandItem = effectiveMainHand
+            playerNpcComp.offHandItem = effectiveOffHand
             store.putComponent(npcRef, PlayerNpcComponent.componentType, playerNpcComp)
 
             if (saveToConfig) {
@@ -1207,9 +1105,15 @@ object AppearanceHelper {
                 if (modelToApply != null) {
                     config.attachmentsJson = modelAttachmentsToJson(modelToApply)
                 }
-                config.mainHandItem = mainHand
-                config.offHandItem = offHand
+                config.mainHandItem = effectiveMainHand
+                config.offHandItem = effectiveOffHand
                 store.putComponent(npcRef, VaultNpcComponent.componentType, config)
+            }
+            markEntityDirty(npcRef, store)
+
+            val activePose = playerNpcComp.pose.takeIf { it.isNotBlank() } ?: config?.pose?.takeIf { it.isNotBlank() }
+            if (!activePose.isNullOrBlank()) {
+                applyPose(npcRef, store, activePose)
             }
 
             if (statue) {
@@ -1270,6 +1174,12 @@ object AppearanceHelper {
                 }
                 store.putComponent(npcRef, VaultNpcComponent.componentType, c)
             }
+            markEntityDirty(npcRef, store)
+
+            val activePose = playerNpcComp.pose.takeIf { it.isNotBlank() } ?: config?.pose?.takeIf { it.isNotBlank() }
+            if (!activePose.isNullOrBlank()) {
+                applyPose(npcRef, store, activePose)
+            }
 
             if (statue) {
                 enforceStatueState(npcRef, store, overlay)
@@ -1309,6 +1219,30 @@ object AppearanceHelper {
         }
     }
 
+    /**
+     * Applies only Ref-dependent state (animation playback and statue overlay/role) after [NpcLoadSystem]
+     * has already populated the skin, model, and equipment on the Holder.
+     */
+    fun applyPostLoadState(
+        npcRef: Ref<EntityStore>,
+        store: Store<EntityStore>,
+        config: VaultNpcComponent
+    ) {
+        if (!npcRef.isValid) return
+        if (!isPlayerNpc(npcRef, store)) return
+
+        val statue = isStatue(npcRef, store)
+        val pose = if (statue) "IdleStatue" else config.pose
+        if (pose.isNotBlank() && !pose.equals("None", ignoreCase = true)) {
+            val matchedPose = PoseAsset.getAllPoses().firstOrNull { it.name.equals(pose, ignoreCase = true) }?.name ?: pose
+            AnimationUtils.playAnimation(npcRef, AnimationSlot.Status, null, matchedPose, true, store)
+        }
+
+        if (statue) {
+            enforceStatueState(npcRef, store, config.statueOverlay)
+        }
+    }
+
     fun applySavedAppearance(
         npcRef: Ref<EntityStore>,
         store: Store<EntityStore>,
@@ -1319,8 +1253,8 @@ object AppearanceHelper {
 
             val isPlayer = isPlayerNpc(npcRef, store)
             if (isPlayer) {
-                // Ensure PlayerNpcComponent is attached on player NPCs
-                if (store.getComponent(npcRef, PlayerNpcComponent.componentType) == null) {
+                val existingPlayerNpc = store.getComponent(npcRef, PlayerNpcComponent.componentType)
+                if (existingPlayerNpc == null) {
                     val pComp = PlayerNpcComponent()
                     pComp.skinJson = config.skinJson
                     pComp.attachmentsJson = config.attachmentsJson
@@ -1332,38 +1266,48 @@ object AppearanceHelper {
                     store.putComponent(npcRef, PlayerNpcComponent.componentType, pComp)
                 }
 
-                val skinJson = config.skinJson
-                val attachmentsJson = config.attachmentsJson
-
-                val rawSkin = if (skinJson.isNotBlank()) jsonToPlayerSkin(skinJson) else null
                 val statue = isStatue(npcRef, store)
-                val skin = if (statue && rawSkin != null && config.statueOverlay != "none") {
-                    applyGradientMappingToSkin(rawSkin, config.statueOverlay)
+                val hasCustomModel = config.model.isNotBlank() && !config.model.equals(DEFAULT_PLAYER_MODEL_NAME, ignoreCase = true)
+
+                if (hasCustomModel) {
+                    store.tryRemoveComponent(npcRef, PlayerSkinComponent.getComponentType())
+                    applyModelToNpc(npcRef, store, config.model)
                 } else {
-                    rawSkin
-                }
+                    val skinJson = config.skinJson.ifBlank { existingPlayerNpc?.skinJson ?: "" }
+                    val attachmentsJson = config.attachmentsJson.ifBlank { existingPlayerNpc?.attachmentsJson ?: "" }
 
-                if (skin != null) {
-                    val skinComp = PlayerSkinComponent(skin)
-                    skinComp.setNetworkOutdated()
-                    store.putComponent(npcRef, PlayerSkinComponent.getComponentType(), skinComp)
-                }
+                    val rawSkin = if (skinJson.isNotBlank()) jsonToPlayerSkin(skinJson) else null
+                    val skin = if (statue && rawSkin != null && config.statueOverlay != "none") {
+                        applyGradientMappingToSkin(rawSkin, config.statueOverlay)
+                    } else {
+                        rawSkin
+                    }
 
-                val savedData = jsonToModelData(attachmentsJson)
-                val effectiveData = if (config.model.isNotBlank()) savedData.copy(modelAssetId = config.model) else savedData
-                val finalModel = buildFinalModel(skin, effectiveData)
-                if (finalModel != null) {
-                    store.putComponent(npcRef, ModelComponent.getComponentType(), ModelComponent(finalModel))
-                    store.putComponent(npcRef, PersistentModel.getComponentType(), PersistentModel(finalModel.toReference()))
-                }
-                if (config.pose.isNotBlank()) {
-                    applyPose(npcRef, store, config.pose)
-                }
-                equipItems(npcRef, store, config.mainHandItem, config.offHandItem)
+                    if (skin != null) {
+                        val skinComp = PlayerSkinComponent(skin)
+                        skinComp.setNetworkOutdated()
+                        store.putComponent(npcRef, PlayerSkinComponent.getComponentType(), skinComp)
+                    } else if (statue && config.displayName.isNotBlank() && !config.displayName.equals("Statue", ignoreCase = true)) {
+                        copyPlayerAppearanceByUsername(config.displayName, npcRef, store, saveToConfig = true)
+                    }
 
+                    val savedData = jsonToModelData(attachmentsJson)
+                    val effectiveData = if (config.model.isNotBlank()) savedData.copy(modelAssetId = config.model) else savedData
+                    val finalModel = buildFinalModel(skin, effectiveData)
+                    if (finalModel != null) {
+                        store.putComponent(npcRef, ModelComponent.getComponentType(), ModelComponent(finalModel))
+                        store.putComponent(npcRef, PersistentModel.getComponentType(), PersistentModel(finalModel.toReference()))
+                    }
+                }
+                val effectivePose = if (statue) "IdleStatue" else config.pose
+                if (effectivePose.isNotBlank()) {
+                    applyPose(npcRef, store, effectivePose)
+                }
                 if (statue) {
+                    equipItems(npcRef, store, "", "")
                     enforceStatueState(npcRef, store, config.statueOverlay)
                 } else {
+                    equipItems(npcRef, store, config.mainHandItem, config.offHandItem)
                     clearStatueOverlay(npcRef, store)
                 }
             } else {
@@ -1371,96 +1315,10 @@ object AppearanceHelper {
                 if (config.model.isNotBlank()) {
                     applyModelToNpc(npcRef, store, config.model)
                 }
-            }
-        }
-    }
-
-    fun applySavedAppearance(
-        holder: Holder<EntityStore>,
-        config: VaultNpcComponent
-    ) {
-        val isPlayer = isPlayerNpc(holder)
-        if (isPlayer) {
-            if (holder.getComponent(PlayerNpcComponent.componentType) == null) {
-                val pComp = PlayerNpcComponent()
-                pComp.skinJson = config.skinJson
-                pComp.attachmentsJson = config.attachmentsJson
-                pComp.pose = config.pose
-                pComp.mainHandItem = config.mainHandItem
-                pComp.offHandItem = config.offHandItem
-                pComp.isStatue = config.isStatue
-                pComp.statueOverlay = config.statueOverlay
-                holder.putComponent(PlayerNpcComponent.componentType, pComp)
-            }
-
-            val skinJson = config.skinJson
-            val attachmentsJson = config.attachmentsJson
-
-            val rawSkin = if (skinJson.isNotBlank()) jsonToPlayerSkin(skinJson) else null
-            val statue = isStatue(holder)
-            val skin = if (statue && rawSkin != null && config.statueOverlay != "none") {
-                applyGradientMappingToSkin(rawSkin, config.statueOverlay)
-            } else {
-                rawSkin
-            }
-
-            if (skin != null) {
-                val skinComp = PlayerSkinComponent(skin)
-                skinComp.setNetworkOutdated()
-                holder.putComponent(PlayerSkinComponent.getComponentType(), skinComp)
-            }
-
-            val savedData = jsonToModelData(attachmentsJson)
-            val effectiveData = if (config.model.isNotBlank()) savedData.copy(modelAssetId = config.model) else savedData
-            val finalModel = buildFinalModel(skin, effectiveData)
-            if (finalModel != null) {
-                holder.putComponent(ModelComponent.getComponentType(), ModelComponent(finalModel))
-                holder.putComponent(PersistentModel.getComponentType(), PersistentModel(finalModel.toReference()))
-            }
-            equipItemsToNpc(holder, config.mainHandItem, config.offHandItem)
-
-            val pose = config.pose
-            if (pose.isNotBlank() && !pose.equals("None", ignoreCase = true)) {
-                val allPoses = PoseAsset.getAllPoses()
-                val matchedPose = allPoses.firstOrNull { it.name.equals(pose, ignoreCase = true) }?.name ?: pose
-                var activeAnim = holder.getComponent(ActiveAnimationComponent.getComponentType())
-                if (activeAnim == null) {
-                    activeAnim = ActiveAnimationComponent()
-                    holder.putComponent(ActiveAnimationComponent.getComponentType(), activeAnim)
+                if (isStatue(npcRef, store)) {
+                    equipItems(npcRef, store, "", "")
+                    enforceStatueState(npcRef, store, config.statueOverlay)
                 }
-                activeAnim.setPlayingAnimation(AnimationSlot.Status, matchedPose)
-            }
-
-            if (statue) {
-                holder.tryRemoveComponent(Interactable.getComponentType())
-                holder.tryRemoveComponent(Interactions.getComponentType())
-
-                val transform = holder.getComponent(TransformComponent.getComponentType())
-                val headRot = holder.getComponent(HeadRotation.getComponentType())
-                if (transform != null && headRot != null) {
-                    headRot.rotation.set(0f, transform.rotation.yaw(), 0f)
-                }
-
-                val npcCompType = NPCComponent.getComponentType()
-                if (npcCompType != null) {
-                    val npcEntity = holder.getComponent(npcCompType)
-                    if (npcEntity != null) {
-                        val npcPlugin = NPCPlugin.get()
-                        var statueRoleIdx = npcPlugin.getIndex("Statue_NPC")
-                        if (statueRoleIdx == AssetMapWithIndexes.NOT_FOUND) {
-                            statueRoleIdx = npcPlugin.getIndex("Shops/Statue_NPC")
-                        }
-                        if (statueRoleIdx != AssetMapWithIndexes.NOT_FOUND && npcEntity.role == null) {
-                            npcEntity.setRoleIndex(statueRoleIdx)
-                            npcEntity.setRoleName(npcPlugin.getName(statueRoleIdx))
-                        }
-                    }
-                }
-            }
-        } else {
-            // Non-player NPC: only apply custom model if explicitly configured
-            if (config.model.isNotBlank()) {
-                applyModelToNpc(holder, config.model)
             }
         }
     }

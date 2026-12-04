@@ -16,6 +16,7 @@ object CommandRegister {
         commandRegistry.registerCommand(SetNpcModelCommand())
         commandRegistry.registerCommand(RodUpgradeCommand())
         commandRegistry.registerCommand(RespawnPlayerNpcsCommand())
+        commandRegistry.registerCommand(RespawnStatuesCommand())
         commandRegistry.registerCommand(RotateStatueCommand())
         commandRegistry.registerCommand(PlayerNpcsCommand())
         commandRegistry.registerCommand(NpcListCommand())
