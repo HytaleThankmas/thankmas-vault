@@ -99,19 +99,19 @@ Group #Root {
         }
 
         Label #ItemName {
-          Anchor: (Top: 234, Left: 20, Width: 342, Height: 40);
-          Style: (FontSize: 28, TextColor: #FFFFFF, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
+          Anchor: (Top: 228, Left: 20, Width: 342, Height: 64);
+          Style: (FontSize: 24, TextColor: #FFFFFF, RenderBold: true, Wrap: true, HorizontalAlignment: Center, VerticalAlignment: Center);
           Text: "";
         }
 
         Label #ItemStatus {
-          Anchor: (Top: 274, Left: 20, Width: 342, Height: 28);
+          Anchor: (Top: 294, Left: 20, Width: 342, Height: 26);
           Style: (FontSize: 18, TextColor: #7FD08F, HorizontalAlignment: Center, VerticalAlignment: Center);
           Text: "";
         }
 
         Label #ItemDescription {
-          Anchor: (Top: 312, Left: 24, Width: 334, Height: 128);
+          Anchor: (Top: 328, Left: 24, Width: 334, Height: 112);
           Style: (FontSize: 16, TextColor: #9FB0C4, Wrap: true, HorizontalAlignment: Center, VerticalAlignment: Start);
           Text: "";
         }
