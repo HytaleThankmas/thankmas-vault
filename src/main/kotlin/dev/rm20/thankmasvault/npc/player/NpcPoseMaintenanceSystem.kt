@@ -26,14 +26,10 @@ class NpcPoseMaintenanceSystem : DelayedSystem<EntityStore>(2.5f) {
 
                 val isStatue = AppearanceHelper.isStatue(ref, store)
                 if (isStatue) {
-                    if (pose.isNullOrBlank() || pose.equals("None", ignoreCase = true)) {
-                        AppearanceHelper.unposeNpc(ref, store)
-                    } else {
-                        val activeAnim = chunk.getComponent(i, ActiveAnimationComponent.getComponentType())
-                        val currentStatus = activeAnim?.activeAnimations?.getOrNull(AnimationSlot.Status.ordinal)
-                        if (currentStatus == null || !currentStatus.equals(pose, ignoreCase = true)) {
-                            AppearanceHelper.applyPose(ref, store, pose)
-                        }
+                    val activeAnim = chunk.getComponent(i, ActiveAnimationComponent.getComponentType())
+                    val currentStatus = activeAnim?.activeAnimations?.getOrNull(AnimationSlot.Status.ordinal)
+                    if (currentStatus == null || !currentStatus.equals("IdleStatue", ignoreCase = true)) {
+                        AppearanceHelper.applyPose(ref, store, "IdleStatue")
                     }
                     continue
                 }

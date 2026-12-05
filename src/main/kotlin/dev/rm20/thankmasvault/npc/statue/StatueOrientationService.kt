@@ -80,13 +80,14 @@ object StatueOrientationService {
     ) {
         val point = ensureStatuePoint(npcRef, store, vaultNpc) ?: return
 
-        val targetPointPos = Vector3d(
-            transform.position.x,
-            transform.position.y + STATUE_POINT_HEIGHT_OFFSET,
-            transform.position.z
-        )
-        if (point.position.distanceSquared(targetPointPos) > 0.0001) {
-            point.position.set(targetPointPos)
+        val targetX = transform.position.x
+        val targetY = transform.position.y + STATUE_POINT_HEIGHT_OFFSET
+        val targetZ = transform.position.z
+        val dx = point.position.x - targetX
+        val dy = point.position.y - targetY
+        val dz = point.position.z - targetZ
+        if (dx * dx + dy * dy + dz * dz > 0.0001) {
+            point.position.set(targetX, targetY, targetZ)
             val manager = store.getResource(PointsPlugin.get().managerResourceType)
             manager.markSpatialDirty()
             manager.notifyViewersAdd(point)

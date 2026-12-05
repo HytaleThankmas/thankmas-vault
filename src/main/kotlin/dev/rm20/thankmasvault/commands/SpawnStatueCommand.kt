@@ -150,6 +150,7 @@ class SpawnStatueCommand : AbstractPlayerCommand(
                 }
                 playerNpcComp.isStatue = true
                 playerNpcComp.statueOverlay = overlayType
+                playerNpcComp.pose = "IdleStatue"
                 if (playerSkin != null) {
                     playerNpcComp.skinJson = AppearanceHelper.playerSkinToJson(playerSkin)
                 }
@@ -168,8 +169,6 @@ class SpawnStatueCommand : AbstractPlayerCommand(
                     sourceRef, npcEntityRef, entityStore, saveToConfig = true
                 )
 
-                AppearanceHelper.applySavedAppearance(npcEntityRef, entityStore, config)
-
                 // If user is offline, fetch skin from hytags
                 if (targetUsername != null && sourceRef == ref && !targetUsername.equals(
                         playerRef.username, ignoreCase = true
@@ -179,9 +178,6 @@ class SpawnStatueCommand : AbstractPlayerCommand(
                         targetUsername, npcEntityRef, entityStore, saveToConfig = true
                     ).thenAccept { success ->
                         if (success) {
-                            val updatedConfig =
-                                entityStore.getComponent(npcEntityRef, VaultNpcComponent.componentType) ?: config
-                            AppearanceHelper.applySavedAppearance(npcEntityRef, entityStore, updatedConfig)
                             playerRef.sendMessage(
                                 Message.raw("[VaultNPC] Updated '$finalName' statue skin")
                             )

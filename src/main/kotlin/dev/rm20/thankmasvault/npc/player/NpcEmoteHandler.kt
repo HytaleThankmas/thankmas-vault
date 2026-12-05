@@ -8,6 +8,7 @@ import com.hypixel.hytale.protocol.AnimationSlot
 import com.hypixel.hytale.protocol.Packet
 import com.hypixel.hytale.protocol.packets.entities.PlayEmote
 import com.hypixel.hytale.protocol.packets.interface_.ChatMessage
+import com.hypixel.hytale.server.core.HytaleServer
 import com.hypixel.hytale.server.core.entity.AnimationUtils
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters
 import com.hypixel.hytale.server.core.io.adapter.PacketFilter
@@ -105,9 +106,13 @@ object NpcEmoteHandler {
                 )
 
                 // Stop after 10
-                world.scheduleAfter({
-                    if (targetNpcRef.isValid) {
-                        AnimationUtils.stopAnimation(targetNpcRef, AnimationSlot.Emote, true, store)
+                HytaleServer.get().taskScheduler.schedule({
+                    if (world.isAlive) {
+                        world.execute {
+                            if (targetNpcRef.isValid) {
+                                AnimationUtils.stopAnimation(targetNpcRef, AnimationSlot.Emote, true, store)
+                            }
+                        }
                     }
                 }, 10000L, TimeUnit.MILLISECONDS)
             }

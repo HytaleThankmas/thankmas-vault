@@ -41,12 +41,27 @@ class PoseAsset : AssetBase<PoseAsset>() {
         @JvmStatic
         fun getById(id: String): PoseAsset? = getAssetMap().getAsset(id)
 
+        @Volatile
+        private var cachedAssetCount: Int = -1
+        @Volatile
+        private var cachedAllPoses: List<PoseInfo>? = null
+
         /**
          * Returns all poses merged from all PoseAssets in Thankmas/Poses.
          * returns DEFAULT_POSES if none.
          */
         @JvmStatic
         fun getAllPoses(): List<PoseInfo> {
+            val currentCount = try {
+                getAssetStore().assetMap.assetCount
+            } catch (_: Throwable) {
+                -1
+            }
+            val existing = cachedAllPoses
+            if (existing != null && currentCount == cachedAssetCount && currentCount >= 0) {
+                return existing
+            }
+
             val merged = linkedMapOf<String, PoseInfo>()
 
             try {
@@ -71,7 +86,12 @@ class PoseAsset : AssetBase<PoseAsset>() {
                 }
             }
 
-            return merged.values.toList()
+            val result = merged.values.toList()
+            if (currentCount >= 0) {
+                cachedAssetCount = currentCount
+                cachedAllPoses = result
+            }
+            return result
         }
 
         val DEFAULT_POSES = listOf(

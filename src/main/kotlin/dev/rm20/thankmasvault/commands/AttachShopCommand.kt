@@ -14,7 +14,7 @@ import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProv
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.World
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
-import com.hypixel.hytale.server.npc.entities.NPCEntity
+import com.hypixel.hytale.server.npc.components.NPCComponent
 import com.hypixel.hytale.server.npc.util.IAnnotatedComponent
 import com.hypixel.hytale.server.npc.util.IAnnotatedComponentCollection
 import dev.rm20.thankmasvault.npc.VaultNpcPage
@@ -68,7 +68,7 @@ class AttachShopCommand : AbstractPlayerCommand("attachshop", "Configure Vault N
             return true
         }
 
-        val npcType = NPCEntity.getComponentType() ?: return false
+        val npcType = NPCComponent.getComponentType() ?: return false
         val npc = store.getComponent(targetRef, npcType) ?: return false
         val role = npc.role ?: return true
 
