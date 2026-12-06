@@ -83,7 +83,9 @@ class ActionOpenDialogue(
             val coins = if (vaultNpcComponent.firstTimeCoins > 0) vaultNpcComponent.firstTimeCoins else 50
             if (coins > 0) {
                 EconomyAPI.deposit(targetRef, store, coins)
-                playerRef.sendMessage(Message.raw("You discovered $npcName for the first time! Earned $coins coins."))
+                playerRef.sendMessage(
+                    Message.raw("You discovered $npcName for the first time! Earned $coins coins.").color("#FFE08A")
+                )
             }
         }
 

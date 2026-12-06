@@ -8,6 +8,7 @@ import com.hypixel.hytale.codec.KeyedCodec
 import com.hypixel.hytale.codec.builder.BuilderCodec
 import com.hypixel.hytale.component.Ref
 import com.hypixel.hytale.component.Store
+import com.hypixel.hytale.component.query.Query
 import com.hypixel.hytale.protocol.InteractionType
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType
@@ -30,6 +31,7 @@ import dev.rm20.thankmasvault.npc.player.AppearanceHelper
 import dev.rm20.thankmasvault.npc.player.PlayerNpcComponent
 import dev.rm20.thankmasvault.utils.findClosestPointForPlayer
 import dev.rm20.thankmasvault.utils.spawnCameraPointForNpc
+import java.util.function.BiConsumer
 import javax.annotation.Nonnull
 
 class VaultNpcPage(
@@ -447,7 +449,7 @@ class VaultNpcPage(
             config.displayName = newName
             changed = true
 
-            val autoId = DeliveryNpc.generateId(newName)
+            val autoId = generateUniqueNpcId(DeliveryNpc.generateId(newName), store)
             val oldId = lastDeliveryId
             lastDeliveryId = autoId
 
@@ -596,7 +598,7 @@ class VaultNpcPage(
                                 AppearanceHelper.clearStatueOverlay(targetEntityRef, store)
                                 AppearanceHelper.applySavedAppearance(targetEntityRef, store, config)
                                 val autoId =
-                                    if (lastDeliveryId.isNotBlank()) lastDeliveryId else DeliveryNpc.generateId(config.displayName)
+                                    if (lastDeliveryId.isNotBlank()) lastDeliveryId else generateUniqueNpcId(DeliveryNpc.generateId(config.displayName), store)
                                 lastDeliveryId = autoId
                                 lastDeliveryKind = "recipient"
                                 val marker = DeliveryNpc("recipient", autoId, config.displayName)
@@ -737,7 +739,7 @@ class VaultNpcPage(
                 val newId = if (inputId.isNotBlank()) {
                     inputId.lowercase().replace("\\s+".toRegex(), "").replace("[^a-z0-9_-]".toRegex(), "")
                 } else {
-                    DeliveryNpc.generateId(config.displayName)
+                    generateUniqueNpcId(DeliveryNpc.generateId(config.displayName), store)
                 }
                 if (lastDeliveryId != newId) {
                     val oldId = lastDeliveryId
@@ -1074,6 +1076,44 @@ class VaultNpcPage(
         )
         service.deliveryStore().register(destination)
         service.observeRecipient(ref, marker)
+    }
+
+    private fun generateUniqueNpcId(baseId: String, store: Store<EntityStore>): String {
+        val usedIds = HashSet<String>()
+        val dType = DeliveryNpc.getComponentType()
+        if (dType != null) {
+            store.forEachChunk(Query.and(dType), BiConsumer { chunk, _ ->
+                for (i in 0 until chunk.size()) {
+                    val entityRef = chunk.getReferenceTo(i)
+                    if (entityRef == targetEntityRef) continue
+                    val dNpc = chunk.getComponent(i, dType) ?: continue
+                    val id = dNpc.id()
+                    if (!id.isNullOrBlank()) {
+                        usedIds.add(id.lowercase())
+                    }
+                }
+            })
+        }
+
+        store.forEachChunk(Query.and(VaultNpcComponent.componentType), BiConsumer { chunk, _ ->
+            for (i in 0 until chunk.size()) {
+                val entityRef = chunk.getReferenceTo(i)
+                if (entityRef == targetEntityRef) continue
+                val vNpc = chunk.getComponent(i, VaultNpcComponent.componentType) ?: continue
+                if (vNpc.dialogueId.isNotBlank()) {
+                    usedIds.add(vNpc.dialogueId.lowercase())
+                }
+            }
+        })
+
+        if (!usedIds.contains(baseId.lowercase())) {
+            return baseId
+        }
+        var suffix = 2
+        while (usedIds.contains("${baseId}_$suffix".lowercase())) {
+            suffix++
+        }
+        return "${baseId}_$suffix"
     }
 
     override fun onDismiss(ref: Ref<EntityStore>, store: Store<EntityStore>) {

@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.npc.util.InventoryHelper
 import com.melodicalbuild.clothier.impl.cosmetic.CosmeticAsset
 import dev.rm20.thankmasvault.npc.player.PlayerNpcAPI
 import dev.rm20.thankmasvault.utils.TranslationUtil
+import dev.rm20.thankmasvault.weapon.WeaponLoadoutService
 import gg.ginco.jellyparty.codec.AssetBase
 import gg.ginco.jellyparty.codec.annotations.SerialName
 import gg.ginco.jellyparty.codec.annotations.SerialWithCodec
@@ -60,6 +61,9 @@ class ShopItemAsset : AssetBase<ShopItemAsset>() {
     @SerialName("ShopId")
     var shopId: String? = null
 
+    @SerialName("IsWeapon")
+    var isWeapon: Boolean? = null
+
     fun getEffectiveRequiredPlayerNpc(): String? {
         if (!requiredPlayerNpc.isNullOrBlank()) return requiredPlayerNpc
 
@@ -101,6 +105,9 @@ class ShopItemAsset : AssetBase<ShopItemAsset>() {
 
     val isCosmetic: Boolean
         get() = cosmeticId.isNotBlank() || (effectiveItemId.isNotBlank() && runCatching { CosmeticAsset.getAssetMap().getAsset(effectiveItemId) != null }.getOrDefault(false))
+
+    val isWeaponItem: Boolean
+        get() = !isCosmetic && isWeapon == true
 
     val effectiveItemId: String
         get() = itemId.ifBlank { if (cosmeticId.isBlank()) id else "" }

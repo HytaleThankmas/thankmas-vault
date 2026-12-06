@@ -9,13 +9,14 @@ import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationCo
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import dev.rm20.thankmasvault.npc.VaultNpcComponent
 import java.util.function.BiConsumer
+import java.util.function.Consumer
 
 class NpcPoseMaintenanceSystem : DelayedSystem<EntityStore>(2.5f) {
 
     private val query: Query<EntityStore> = Query.or(PlayerNpcComponent.componentType, VaultNpcComponent.componentType)
 
     override fun delayedTick(dt: Float, systemIndex: Int, store: Store<EntityStore>) {
-        store.forEachChunk(query, BiConsumer { chunk, _ ->
+        store.forEachChunk(query, BiConsumer { chunk, commandBuffer ->
             for (i in 0 until chunk.size()) {
                 val playerNpc = chunk.getComponent(i, PlayerNpcComponent.componentType)
                 val vaultNpc = chunk.getComponent(i, VaultNpcComponent.componentType)
@@ -29,7 +30,9 @@ class NpcPoseMaintenanceSystem : DelayedSystem<EntityStore>(2.5f) {
                     val activeAnim = chunk.getComponent(i, ActiveAnimationComponent.getComponentType())
                     val currentStatus = activeAnim?.activeAnimations?.getOrNull(AnimationSlot.Status.ordinal)
                     if (currentStatus == null || !currentStatus.equals("IdleStatue", ignoreCase = true)) {
-                        AppearanceHelper.applyPose(ref, store, "IdleStatue")
+                        commandBuffer.run(Consumer { deferredStore ->
+                            AppearanceHelper.applyPose(ref, deferredStore, "IdleStatue")
+                        })
                     }
                     continue
                 }
@@ -40,7 +43,9 @@ class NpcPoseMaintenanceSystem : DelayedSystem<EntityStore>(2.5f) {
 
                     // Only re-apply if the pose was actually interrupted or cleared (zero overhead when steady)
                     if (currentStatus == null || !currentStatus.equals(pose, ignoreCase = true)) {
-                        AppearanceHelper.applyPose(ref, store, pose)
+                        commandBuffer.run(Consumer { deferredStore ->
+                            AppearanceHelper.applyPose(ref, deferredStore, pose)
+                        })
                     }
                 }
             }

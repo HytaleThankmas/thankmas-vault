@@ -29,6 +29,8 @@ import dev.rm20.thankmasvault.npc.player.PlayerFoundNpcs
 import dev.rm20.thankmasvault.npc.player.PlayerNpcAPI
 import dev.rm20.thankmasvault.npc.shop.shopKepper.voiceline.voicelineInfo
 import dev.rm20.thankmasvault.utils.CameraUtil
+import dev.rm20.thankmasvault.weapon.PlayerWeaponLoadoutComponent
+import dev.rm20.thankmasvault.weapon.WeaponLoadoutService
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import javax.annotation.Nonnull
@@ -89,6 +91,7 @@ class ShopPage(
         commandBuilder.clear("#ItemsGrid")
 
         val clothier = runCatching { store.ensureAndGetComponent(ref, PlayerClothierComponent.getComponentType()) }.getOrNull()
+        val loadout = WeaponLoadoutService.getLoadout(ref, store)
 
         displayedItems = computeDisplayedItems(ref, store)
         val items = displayedItems
@@ -108,16 +111,19 @@ class ShopPage(
             val item = items[i]
             val selector = "#ItemsGrid[$i]"
             val name = item.resolveName()
+            val isWeapon = item.isWeaponItem
+            val isWeaponUnlocked = isWeapon && loadout.isUnlocked(item.effectiveItemId)
+            val isWeaponEquipped = isWeaponUnlocked && loadout.getEffectiveEquippedWeapon().equals(item.effectiveItemId, ignoreCase = true)
             val isOwned = item.isCosmetic && clothier?.isUnlocked(item.resolvedCosmeticId) == true
             val reqNpc = item.getEffectiveRequiredPlayerNpc()
             val isLockedByNpc = reqNpc != null && !PlayerNpcAPI.hasInteracted(playerRef, store, reqNpc)
             val npcDisplayName = if (isLockedByNpc) getRequiredNpcDisplayName(reqNpc) else null
-            val isAtInvLimit = isAtInventoryLimit(ref, store, item)
+            val isAtInvLimit = !isWeapon && isAtInventoryLimit(ref, store, item)
 
             commandBuilder.append("#ItemsGrid", "Shop/ShopItemCard.ui")
             if (i == selectedIndex) {
                 commandBuilder.set("$selector #Selected.Visible", true)
-                updateItemInfoPreview(commandBuilder, item, clothier, store, balance)
+                updateItemInfoPreview(commandBuilder, item, clothier, loadout, store, balance)
             }
 
             if (item.isCosmetic) {
@@ -138,7 +144,10 @@ class ShopPage(
 
             commandBuilder.set("$selector #ItemName.Text", name)
 
-            if (isOwned) {
+            if (isWeaponEquipped) {
+                commandBuilder.set("$selector #ItemCost.Text", "Equipped")
+                commandBuilder.set("$selector #ItemCost.Style.TextColor", COLOR_OWNED)
+            } else if (isWeaponUnlocked || isOwned) {
                 commandBuilder.set("$selector #ItemCost.Text", "Unlocked")
                 commandBuilder.set("$selector #ItemCost.Style.TextColor", COLOR_OWNED)
             } else if (isLockedByNpc) {
@@ -170,15 +179,19 @@ class ShopPage(
         commandBuilder: UICommandBuilder,
         item: ShopItemAsset,
         clothier: PlayerClothierComponent?,
+        loadout: PlayerWeaponLoadoutComponent? = null,
         store: Store<EntityStore>? = null,
         balance: Int = 0
     ) {
         val name = item.resolveName()
+        val isWeapon = item.isWeaponItem
+        val isWeaponUnlocked = isWeapon && loadout?.isUnlocked(item.effectiveItemId) == true
+        val isWeaponEquipped = isWeaponUnlocked && loadout.getEffectiveEquippedWeapon().equals(item.effectiveItemId, ignoreCase = true)
         val isOwned = item.isCosmetic && clothier?.isUnlocked(item.resolvedCosmeticId) == true
         val reqNpc = item.getEffectiveRequiredPlayerNpc()
         val isLockedByNpc = reqNpc != null && (store == null || !PlayerNpcAPI.hasInteracted(playerRef, store, reqNpc))
         val playerEntityRef = playerRef.reference
-        val isAtInvLimit = store != null && playerEntityRef != null && isAtInventoryLimit(playerEntityRef, store, item)
+        val isAtInvLimit = !isWeapon && store != null && playerEntityRef != null && isAtInventoryLimit(playerEntityRef, store, item)
 
         if (item.isCosmetic) {
             commandBuilder.set("#ItemInfoContainer #ItemIcon.Visible", false)
@@ -207,15 +220,26 @@ class ShopPage(
             commandBuilder.set("#ItemInfoContainer #ItemDescription.Text", baseDesc)
         }
         val (status, color) = when {
+            isWeaponEquipped -> "Equipped" to COLOR_OWNED
+            isWeaponUnlocked -> "Unlocked - Click to equip" to COLOR_OWNED
             isOwned -> "Unlocked" to COLOR_OWNED
             isLockedByNpc -> "find ${getRequiredNpcDisplayName(reqNpc)} first" to COLOR_BAD
             isAtInvLimit -> "Max (${item.maxInInventory}) in inventory" to COLOR_BAD
             balance >= effectiveCost -> "You can afford this" to COLOR_OWNED
             else -> "Not enough coins" to COLOR_BAD
         }
+        val buttonText = when {
+            isWeaponEquipped -> "EQUIPPED"
+            isWeaponUnlocked -> "EQUIP"
+            else -> "BUY"
+        }
         commandBuilder.set("#ItemInfoContainer #ItemStatus.Text", status)
         commandBuilder.set("#ItemInfoContainer #ItemStatus.Style.TextColor", color)
-        commandBuilder.set("#ItemInfoContainer #DetailBuy.Disabled", isOwned || isLockedByNpc || isAtInvLimit || balance < effectiveCost)
+        commandBuilder.set("#ItemInfoContainer #DetailBuy.Text", buttonText)
+        commandBuilder.set(
+            "#ItemInfoContainer #DetailBuy.Disabled",
+            isWeaponEquipped || isOwned || (!isWeaponUnlocked && (isLockedByNpc || isAtInvLimit || balance < effectiveCost))
+        )
     }
 
     override fun handleDataEvent(@Nonnull ref: Ref<EntityStore>, @Nonnull store: Store<EntityStore>, @Nonnull data: ShopEventData) {
@@ -235,6 +259,46 @@ class ShopPage(
         if (reqNpc != null && !PlayerNpcAPI.hasInteracted(playerRef, store, reqNpc)) {
             val npcDisplayName = getRequiredNpcDisplayName(reqNpc)
             playerRef.sendMessage(Message.raw("You must find $npcDisplayName first!").color("#FF5555"))
+            return
+        }
+
+        if (item.isWeaponItem) {
+            val weaponId = item.effectiveItemId
+            val loadout = WeaponLoadoutService.getLoadout(ref, store)
+            if (loadout.isUnlocked(weaponId)) {
+                if (loadout.getEffectiveEquippedWeapon().equals(weaponId, ignoreCase = true)) {
+                    playerRef.sendMessage(Message.raw("You already have ${item.resolveName()} equipped!"))
+                    return
+                }
+                loadout.equipWeapon(weaponId)
+                WeaponLoadoutService.syncIfHoldingWeapon(playerEntityRef, store)
+                playerRef.sendMessage(
+                    Message.raw("Equipped weapon: ${item.resolveName()}! (Weapons are for quests only.)").color("#7FD08F")
+                )
+                refreshUI(ref, store)
+                return
+            }
+
+            val balance = EconomyAPI.getBalance(ref, store)
+            val effectiveCost = item.getPrice(vaultShopAsset)
+            if (balance < effectiveCost) {
+                playerRef.sendMessage(Message.raw("You cannot afford this item!"))
+                return
+            }
+
+            if (!EconomyAPI.withdraw(ref, store, effectiveCost)) {
+                playerRef.sendMessage(Message.raw("Transaction failed"))
+                return
+            }
+
+            loadout.unlockWeapon(weaponId)
+            loadout.equipWeapon(weaponId)
+            WeaponLoadoutService.syncIfHoldingWeapon(playerEntityRef, store)
+            playerRef.sendMessage(
+                Message.raw("Unlocked and equipped weapon: ${item.resolveName()}! (Weapons are for quests only and will be given near quest areas.)")
+                    .color("#7FD08F")
+            )
+            refreshUI(ref, store)
             return
         }
 
@@ -316,11 +380,12 @@ class ShopPage(
         val item = displayedItems.getOrNull(index) ?: return
         val commandBuilder = UICommandBuilder()
         val clothier = runCatching { store.ensureAndGetComponent(ref, PlayerClothierComponent.getComponentType()) }.getOrNull()
+        val loadout = WeaponLoadoutService.getLoadout(ref, store)
 
         commandBuilder.set("#ItemsGrid[$selectedIndex] #Selected.Visible", false)
         selectedIndex = index
         commandBuilder.set("#ItemsGrid[$index] #Selected.Visible", true)
-        updateItemInfoPreview(commandBuilder, item, clothier, store, EconomyAPI.getBalance(ref, store))
+        updateItemInfoPreview(commandBuilder, item, clothier, loadout, store, EconomyAPI.getBalance(ref, store))
 
         sendUpdate(commandBuilder, false)
     }

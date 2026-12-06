@@ -59,7 +59,7 @@ object FishMarket {
             }
         } else {
             if (fishSold > 0) {
-                commandContext.sendMessage(Message.raw("You sold $fishSold fish for $totalEarned coins!"))
+                commandContext.sendMessage(Message.raw("You sold $fishSold fish for $totalEarned coins!").color("#FFE08A"))
             } else {
                 commandContext.sendMessage(Message.raw("Your fish bag is empty!"))
             }

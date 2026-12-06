@@ -16,6 +16,8 @@ import dev.rm20.thankmasvault.npc.player.PlayerNpcComponentCodec
 import dev.rm20.thankmasvault.npc.VaultNpcComponent
 import dev.rm20.thankmasvault.npc.VaultNpcComponentCodec
 import dev.rm20.thankmasvault.npc.player.NpcPoseMaintenanceSystem
+import dev.rm20.thankmasvault.weapon.PlayerWeaponLoadoutComponent
+import dev.rm20.thankmasvault.weapon.PlayerWeaponLoadoutComponentCodec
 
 object ComponentRegister {
     fun registerComponents(plugin: ThankmasVault) {
@@ -39,6 +41,10 @@ object ComponentRegister {
 
         PlayerFoundNpcs.componentType = registry.registerComponent(
             PlayerFoundNpcs::class.java, "thankmasvault:found_npcs", PlayerFoundNpcs.CODEC
+        )
+
+        PlayerWeaponLoadoutComponent.componentType = registry.registerComponent(
+            PlayerWeaponLoadoutComponent::class.java, "thankmasvault:weapon_loadout", PlayerWeaponLoadoutComponentCodec
         )
 
         registry.registerSystem(NpcLoadSystem())
