@@ -21,6 +21,8 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import com.melodicalbuild.clothier.impl.player.PlayerClothierComponent
+import dev.rm20.thankmasvault.ThankmasVault.Companion.recordWeaponEquipped
+import dev.rm20.thankmasvault.ThankmasVault.Companion.recordWeaponUnlocked
 import dev.rm20.thankmasvault.assets.ShopItemAsset
 import dev.rm20.thankmasvault.assets.VaultShopAsset
 import dev.rm20.thankmasvault.economy.EconomyAPI
@@ -270,7 +272,9 @@ class ShopPage(
                     playerRef.sendMessage(Message.raw("You already have ${item.resolveName()} equipped!"))
                     return
                 }
-                loadout.equipWeapon(weaponId)
+                if (loadout.equipWeapon(weaponId)) {
+                    recordWeaponEquipped(playerRef.uuid, weaponId)
+                }
                 WeaponLoadoutService.syncIfHoldingWeapon(playerEntityRef, store)
                 playerRef.sendMessage(
                     Message.raw("Equipped weapon: ${item.resolveName()}! (Weapons are for quests only.)").color("#7FD08F")
@@ -291,8 +295,12 @@ class ShopPage(
                 return
             }
 
-            loadout.unlockWeapon(weaponId)
-            loadout.equipWeapon(weaponId)
+            if (loadout.unlockWeapon(weaponId)) {
+                recordWeaponUnlocked(playerRef.uuid, weaponId)
+            }
+            if (loadout.equipWeapon(weaponId)) {
+                recordWeaponEquipped(playerRef.uuid, weaponId)
+            }
             WeaponLoadoutService.syncIfHoldingWeapon(playerEntityRef, store)
             playerRef.sendMessage(
                 Message.raw("Unlocked and equipped weapon: ${item.resolveName()}! (Weapons are for quests only and will be given near quest areas.)")
