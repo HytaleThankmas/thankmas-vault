@@ -38,7 +38,7 @@ import com.melodicalbuild.clothier.impl.player.PlayerClothierComponent
 import dev.rm20.thankmasvault.npc.NpcNameplateHelper
 import dev.rm20.thankmasvault.npc.VaultNpcComponent
 import dev.rm20.thankmasvault.npc.player.AppearanceHelper
-import dev.rm20.thankmasvault.npc.player.HyTagsService
+import dev.rm20.thankmasvault.npc.player.HytlSkinService
 import dev.rm20.thankmasvault.npc.player.PlayerNpcComponent
 import org.joml.Vector3d
 import java.util.concurrent.CompletableFuture
@@ -460,9 +460,9 @@ class RespawnPlayerNpcsCommand : AbstractPlayerCommand(
             }
         }
 
-        // 2. Fetch skin from HyTags API
+        // 2. Fetch skin from api.hytl.skin
         val lookupName = if (cleanUsername.contains(" ")) cleanUsername.split(" ")[0] else cleanUsername
-        return HyTagsService.fetchSkinByUsername(lookupName).thenApply { fetchedSkin ->
+        return HytlSkinService.fetchSkinByUsername(lookupName).thenApply { fetchedSkin ->
             if (fetchedSkin != null) {
                 AppearanceHelper.ensureValidSkin(fetchedSkin)
             } else {

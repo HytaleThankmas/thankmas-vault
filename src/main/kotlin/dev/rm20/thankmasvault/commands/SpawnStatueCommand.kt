@@ -169,7 +169,7 @@ class SpawnStatueCommand : AbstractPlayerCommand(
                     sourceRef, npcEntityRef, entityStore, saveToConfig = true
                 )
 
-                // If user is offline, fetch skin from hytags
+                // If user is offline, fetch skin from api.hytl.skin
                 if (targetUsername != null && sourceRef == ref && !targetUsername.equals(
                         playerRef.username, ignoreCase = true
                     )

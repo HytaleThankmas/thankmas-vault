@@ -203,7 +203,7 @@ class SpawnPlayerNpcCommand : AbstractPlayerCommand(
                     deliveryService.observeRecipient(npcEntityRef, deliveryMarker)
                 }
 
-                // If user is offline, fetch skin from hytags
+                // If user is offline, fetch skin from api.hytl.skin
                 if (targetUsername != null && sourceRef == ref && !targetUsername.equals(
                         playerRef.username, ignoreCase = true
                     )
