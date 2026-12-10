@@ -76,6 +76,9 @@ class DialoguePage(
 
                 commandBuilder.append("#ChoiceGrid", "NPC/ChoiceSlot.ui")
                 commandBuilder.set("$selector #ChoiceText.Text", choice.title)
+                choice.textColor?.takeIf { it.isNotBlank() }?.let { color ->
+                    commandBuilder.set("$selector #ChoiceText.Style.TextColor", color)
+                }
                 choice.resolveIcon()?.let { iconPath ->
                     commandBuilder.set("$selector #ZoneIconImage.AssetPath", iconPath)
                 }

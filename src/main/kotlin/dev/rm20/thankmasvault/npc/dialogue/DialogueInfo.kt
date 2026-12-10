@@ -46,7 +46,8 @@ enum class DialogueChoiceIcon(val assetPath: String) {
     Speach("UI/Custom/NPC/Images/Speach.png"),
     Question("UI/Custom/NPC/Images/Question.png"),
     Doors("UI/Custom/NPC/Images/Doors.png"),
-    Container("UI/Custom/NPC/Images/Container.png");
+    Container("UI/Custom/NPC/Images/Container.png"),
+    Quest("UI/Custom/NPC/Images/Quest.png");
 
     companion object {
         fun resolve(input: String?): String? {
@@ -74,6 +75,7 @@ class Choice(
     var action: String? = null,
     var zoneIconImage: String? = null,
     var icon: String? = null,
+    var textColor: String? = null,
 ) {
     fun resolveIcon(): String? = DialogueChoiceIcon.resolve(zoneIconImage ?: icon)
 }

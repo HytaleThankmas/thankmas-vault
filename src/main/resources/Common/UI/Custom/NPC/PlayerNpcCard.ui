@@ -1,9 +1,17 @@
+$C = "../Common.ui";
+
 Group {
   Anchor: (Width: 198, Height: 240);
 
-  Group #CardBorder {
+  Button #CardButton {
     Anchor: (Top: 0, Left: 9, Width: 180, Height: 220);
-    Background: PatchStyle(TexturePath: "../ThankmasKit/panel_inset.png", Border: 30);
+    Style: ButtonStyle(
+      Default: (Background: PatchStyle(TexturePath: "../ThankmasKit/panel_inset.png", Border: 30)),
+      Hovered: (Background: PatchStyle(TexturePath: "../ThankmasKit/row_hover.png", Border: 30)),
+      Pressed: (Background: PatchStyle(TexturePath: "../ThankmasKit/panel_dialog.png", Border: 30)),
+      Disabled: (Background: PatchStyle(TexturePath: "../ThankmasKit/panel_inset.png", Border: 30)),
+      Sounds: $C.@ButtonSounds,
+    );
 
     Group #PlayerContainer {
       Anchor: (Top: 14, Left: 15, Width: 150, Height: 150);

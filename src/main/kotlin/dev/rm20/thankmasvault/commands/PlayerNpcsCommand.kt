@@ -14,7 +14,7 @@ import javax.annotation.Nonnull
 class PlayerNpcsCommand : AbstractPlayerCommand("playernpcs", "View discovered and undiscovered Player NPCs") {
 
     init {
-        addAliases("playernpc", "npcs", "foundnpcs", "discoverednpcs")
+        addAliases("playernpc", "npcs", "foundnpcs", "discoverednpcs", "playerlist")
         requireNoPermission()
     }
 

@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.command.system.basecommands.AbstractComman
 import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProvider
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
+import com.melodic.thankmasnet.NetworkPlayers
 import com.melodic.thankmasnet.ThankmasNet
 import dev.rm20.thankmasvault.economy.EconomyAPI
 import dev.rm20.thankmasvault.economy.WalletComponent
@@ -179,7 +180,7 @@ class AdminEconomyCommand : AbstractCommandCollection("eco", "Admin economy mana
     }
 
     private class AddSubCommand : AbstractCommand("add", "Add coins to a player's balance") {
-        private val playerArg = withRequiredArg("player", "Target player username or UUID", ArgTypes.STRING)
+        private val playerArg = withRequiredArg("player", "Target player username or UUID", NetworkPlayers.nameArg())
         private val amountArg = withRequiredArg("amount", "Amount of coins to add", ArgTypes.INTEGER)
 
         init {
@@ -198,7 +199,7 @@ class AdminEconomyCommand : AbstractCommandCollection("eco", "Admin economy mana
     }
 
     private class RemoveSubCommand : AbstractCommand("remove", "Remove coins from a player's balance") {
-        private val playerArg = withRequiredArg("player", "Target player username or UUID", ArgTypes.STRING)
+        private val playerArg = withRequiredArg("player", "Target player username or UUID", NetworkPlayers.nameArg())
         private val amountArg = withRequiredArg("amount", "Amount of coins to remove", ArgTypes.INTEGER)
 
         init {
@@ -218,7 +219,7 @@ class AdminEconomyCommand : AbstractCommandCollection("eco", "Admin economy mana
     }
 
     private class SetSubCommand : AbstractCommand("set", "Set a player's coin balance") {
-        private val playerArg = withRequiredArg("player", "Target player username or UUID", ArgTypes.STRING)
+        private val playerArg = withRequiredArg("player", "Target player username or UUID", NetworkPlayers.nameArg())
         private val amountArg = withRequiredArg("amount", "New balance amount", ArgTypes.INTEGER)
 
         init {
@@ -237,7 +238,7 @@ class AdminEconomyCommand : AbstractCommandCollection("eco", "Admin economy mana
     }
 
     private class GetSubCommand : AbstractCommand("get", "View a player's coin balance") {
-        private val playerArg = withRequiredArg("player", "Target player username or UUID", ArgTypes.STRING)
+        private val playerArg = withRequiredArg("player", "Target player username or UUID", NetworkPlayers.nameArg())
 
         init {
             addAliases("view", "bal")
