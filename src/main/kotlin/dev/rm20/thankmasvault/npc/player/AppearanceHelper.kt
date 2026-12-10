@@ -1209,7 +1209,7 @@ object AppearanceHelper {
             return CompletableFuture.completedFuture(copied)
         }
 
-        return HyTagsService.fetchSkinByUsername(trimmed).thenApply { offlineSkin ->
+        return HytlSkinService.fetchSkinByUsername(trimmed).thenApply { offlineSkin ->
             if (offlineSkin != null) {
                 applyPlayerSkinToNpc(offlineSkin, npcRef, store, saveToConfig)
                 true

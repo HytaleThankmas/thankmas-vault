@@ -1026,7 +1026,7 @@ class VaultNpcPage(
                     )
                 } else {
                     playerRef.sendMessage(
-                        Message.raw("[VaultNPC] Failed to fetch skin for '$targetName' via HyTags API. Check spelling.")
+                        Message.raw("[VaultNPC] Failed to fetch skin for '$targetName' via api.hytl.skin. Check spelling.")
                     )
                 }
             }
