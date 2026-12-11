@@ -24,12 +24,12 @@ Group {
       }
 
       AssetImage #PlayerImage {
-        Anchor: (Top: 7, Left: 7, Width: 136, Height: 136);
+        Anchor: (Top: 14, Left: 14, Width: 122, Height: 122);
         Visible: false;
       }
 
       AssetImage #MaskPlayerImage {
-        Anchor: (Top: 7, Left: 7, Width: 136, Height: 136);
+        Anchor: (Top: 14, Left: 14, Width: 122, Height: 122);
         Visible: true;
         MaskTexturePath: "HiddenPlayerMask.png";
       }

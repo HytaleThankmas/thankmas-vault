@@ -22,9 +22,8 @@ Group {
       Anchor: (Top: 15, Left: 15, Width: 66, Height: 66);
       Background: PatchStyle(TexturePath: "../ThankmasKit/slot.png", Border: 30);
 
-      ItemSlot #ItemIcon {
+      ItemIcon #ItemIcon {
         Anchor: (Top: 7, Left: 7, Width: 52, Height: 52);
-        ShowQualityBackground: false;
       }
 
       AssetImage #CosmeticIcon {
