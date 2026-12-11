@@ -115,28 +115,28 @@ Group #Root {
           Text: "";
         }
 
-        Label #CostKey {
-          Anchor: (Top: 434, Left: 24, Width: 150, Height: 24);
-          Style: (FontSize: 16, TextColor: #F5C04A, RenderBold: true, LetterSpacing: 3, HorizontalAlignment: Center, VerticalAlignment: Center);
-          Text: "COST";
-        }
-
         Group #CostSlot {
-          Anchor: (Top: 464, Left: 63, Width: 72, Height: 72);
+          Anchor: (Top: 464, Left: 24, Width: 150, Height: 72);
           Background: PatchStyle(TexturePath: "../ThankmasKit/slot.png", Border: 30);
-
-          Group #CostCoin {
-            Anchor: (Top: 16, Left: 16, Width: 40, Height: 40);
-            Background: (TexturePath: "../ThankmasKit/icon_coin.png");
+          Label #CostKey {
+            Anchor: (Top: 8, Left: 0, Width: 150, Height: 18);
+            Style: (FontSize: 13, TextColor: #F5C04A, RenderBold: true, LetterSpacing: 3, HorizontalAlignment: Center, VerticalAlignment: Center);
+            Text: "COST";
+          }
+          Group #CostRow {
+            Anchor: (Top: 32, Left: 0, Width: 142, Height: 28);
+            LayoutMode: Center;
+            Group #CostCoin {
+              Anchor: (Width: 28, Height: 28);
+              Background: (TexturePath: "../ThankmasKit/icon_coin.png");
+            }
+            Label #ItemCost {
+              Padding: (Left: 8);
+              Style: (FontSize: 22, TextColor: #FFE08A, RenderBold: true, VerticalAlignment: Center);
+              Text: "";
+            }
           }
         }
-
-        Label #ItemCost {
-          Anchor: (Top: 538, Left: 24, Width: 150, Height: 22);
-          Style: (FontSize: 17, TextColor: #FFE08A, RenderBold: true, HorizontalAlignment: Center, VerticalAlignment: Center);
-          Text: "";
-        }
-
         TextButton #DetailBuy {
           Anchor: (Top: 464, Left: 186, Width: 172, Height: 72);
           Style: @GoldButton;
