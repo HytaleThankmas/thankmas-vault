@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import dev.rm20.thankmasvault.ThankmasVault.Companion.recordRodUnlocked
 import dev.rm20.thankmasvault.assets.RodProgressionAsset
 import dev.rm20.thankmasvault.assets.RodTierInfo
 import dev.rm20.thankmasvault.economy.EconomyAPI
@@ -182,7 +183,9 @@ class RodShopPage(
         }
 
         // Unlock this tier
-        progression.unlockRod(tier.itemId)
+        if (progression.unlockRod(tier.itemId)) {
+            recordRodUnlocked(playerRef.uuid, tier.itemId)
+        }
 
         // Give new rod and remove old / unauthorized rods
         FishingRodService.syncPlayerRods(ref, store, giveIfNone = true, rodProgressionAsset)

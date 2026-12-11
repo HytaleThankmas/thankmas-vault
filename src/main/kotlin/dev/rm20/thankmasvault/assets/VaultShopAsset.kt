@@ -43,7 +43,8 @@ class VaultShopAsset : AssetBase<VaultShopAsset>() {
 
     fun getShopItems(): List<ShopItemAsset> {
         return items.mapNotNull { id ->
-            ShopItemAsset.getById(id)
+            val safeId = id as String?
+            if (safeId.isNullOrBlank()) null else ShopItemAsset.getById(safeId)
         }
     }
 

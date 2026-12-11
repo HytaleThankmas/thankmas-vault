@@ -210,7 +210,8 @@ class ShopItemAsset : AssetBase<ShopItemAsset>() {
         fun getAssetMap(): DefaultAssetMap<String, ShopItemAsset> = getAssetStore().assetMap
 
         @JvmStatic
-        fun getById(id: String): ShopItemAsset? {
+        fun getById(id: String?): ShopItemAsset? {
+            if (id.isNullOrBlank()) return null
             return runCatching { getAssetMap().getAsset(id) }.getOrNull()
         }
 

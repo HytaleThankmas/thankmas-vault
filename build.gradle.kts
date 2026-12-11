@@ -4,7 +4,7 @@ plugins {
     kotlin("jvm") version "2.3.21"
 }
 
-version = "1.0.0"
+version = "1.0.1"
 
 hytale {
     group = "dev.rm20"
@@ -16,16 +16,23 @@ hytale {
     bundleDependencies = true
     includesAssetPack = true
     // serverVersion inherited from hytaleWorkspace
+
+    depends("Melodic:ThankmasNet", "*")
 }
 
 tasks.named<Jar>("jar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
+tasks.named<Test>("test") {
+    useJUnitPlatform()
+}
+
 repositories {
     mavenCentral()
     maven { url = uri("https://jitpack.io") }
     maven { url = uri("https://gitlab.melodicalbuild.com/api/v4/projects/62/packages/maven") }
+    maven { url = uri("https://gitlab.melodicalbuild.com/api/v4/projects/72/packages/maven") }
 }
 
 dependencies {
@@ -36,5 +43,10 @@ dependencies {
     compileOnly(files("../../libs/AnglersAlmanac-1.2.2-Thankmas.jar"))
     compileOnly("com.melodicalbuild:clothier:1.1.0")
     compileOnly(project(":plugins:thankmas-delivery"))
+    compileOnly("com.melodic:ThankmasNet:1.1.0")
 
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testImplementation("com.melodic:ThankmasNet:1.1.0")
+    testImplementation("com.google.code.gson:gson:2.11.0")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

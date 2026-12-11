@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.server.core.universe.PlayerRef
 import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
+import dev.rm20.thankmasvault.ThankmasVault.Companion.recordFoundNpcs
 import dev.rm20.thankmasvault.assets.PlayerNpcAsset
 import dev.rm20.thankmasvault.assets.PlayerNpcEntry
 import java.util.*
@@ -91,9 +92,16 @@ object PlayerNpcAPI {
         val ref = playerRef.reference ?: return false
         if (!ref.isValid) return false
         val foundComp = store.ensureAndGetComponent(ref, PlayerFoundNpcs.componentType)
+        val newlyFound = mutableListOf<String>()
         val added = foundComp.add(npcIdOrName)
-        if (!displayName.isNullOrBlank()) {
-            foundComp.add(displayName)
+        if (added) {
+            newlyFound.add(PlayerFoundNpcs.normalize(npcIdOrName))
+        }
+        if (!displayName.isNullOrBlank() && foundComp.add(displayName)) {
+            newlyFound.add(PlayerFoundNpcs.normalize(displayName))
+        }
+        if (newlyFound.isNotEmpty()) {
+            recordFoundNpcs(playerRef.uuid, newlyFound)
         }
         return added
     }

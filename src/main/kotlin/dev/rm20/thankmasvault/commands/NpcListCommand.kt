@@ -17,7 +17,6 @@ class NpcListCommand : AbstractPlayerCommand(
 ) {
 
     init {
-        addAliases("allnpcs", "listnpcs", "npcui", "tpnpc", "npctp", "npcmenu")
         setPermissionGroups(HytalePermissionsProvider.GROUP_ADMIN)
     }
 
