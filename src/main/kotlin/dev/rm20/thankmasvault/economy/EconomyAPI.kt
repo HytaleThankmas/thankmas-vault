@@ -2,17 +2,14 @@ package dev.rm20.thankmasvault.economy
 
 import com.hypixel.hytale.component.ComponentAccessor
 import com.hypixel.hytale.component.Ref
+import com.hypixel.hytale.component.Store
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 
 object EconomyAPI {
     @JvmStatic
     fun ensureWallet(ref: Ref<EntityStore>, accessor: ComponentAccessor<EntityStore>, initialBalance: Int = 0) {
         if (accessor.getComponent(ref, WalletComponent.componentType) == null) {
-            accessor.putComponent(
-                ref,
-                WalletComponent.componentType,
-                WalletComponent(initialBalance)
-            )
+            putWalletComponent(ref, accessor, WalletComponent(initialBalance))
         }
     }
 
@@ -52,6 +49,18 @@ object EconomyAPI {
 
     private fun syncWalletUI(ref: Ref<EntityStore>, accessor: ComponentAccessor<EntityStore>, wallet: WalletComponent) {
         if (wallet.isDirty.compareAndSet(true, false)) {
+            putWalletComponent(ref, accessor, wallet)
+        }
+    }
+
+    private fun putWalletComponent(ref: Ref<EntityStore>, accessor: ComponentAccessor<EntityStore>, wallet: WalletComponent) {
+        if (accessor is Store<EntityStore>) {
+            accessor.externalData.world.execute {
+                if (ref.isValid) {
+                    accessor.putComponent(ref, WalletComponent.componentType, wallet)
+                }
+            }
+        } else {
             accessor.putComponent(ref, WalletComponent.componentType, wallet)
         }
     }

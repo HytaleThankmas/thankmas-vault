@@ -17,6 +17,7 @@ import com.hypixel.hytale.server.core.ui.builder.EventData
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder
 import com.hypixel.hytale.server.core.universe.PlayerRef
+import com.hypixel.hytale.server.core.universe.Universe
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore
 import org.joml.Vector3d
 import javax.annotation.Nonnull
@@ -115,9 +116,23 @@ class PlayerNpcListPage(
                     return
                 }
 
+                val configuredWorld = entry.world?.trim()?.ifBlank { null }
+                val targetWorldName = configuredWorld ?: "Lobby"
+                val targetWorld = Universe.get().getWorld(targetWorldName)
+                    ?: Universe.get().worlds.values.firstOrNull {
+                        it.name.equals(targetWorldName, ignoreCase = true)
+                    }
+                    ?: if (configuredWorld != null) {
+                        playerRef.sendMessage(
+                            Message.raw("Target world '$configuredWorld' for ${entry.getEffectiveDisplayName()} is not available.")
+                        )
+                        return
+                    } else {
+                        store.externalData.world
+                    }
+
                 val playerTransform = store.getComponent(ref, TransformComponent.getComponentType())
                 val rotation = playerTransform?.rotation ?: Rotation3f()
-                val targetWorld = store.externalData.world
                 val teleport = Teleport(targetWorld, targetPos, rotation)
                 store.putComponent(ref, Teleport.getComponentType(), teleport)
 

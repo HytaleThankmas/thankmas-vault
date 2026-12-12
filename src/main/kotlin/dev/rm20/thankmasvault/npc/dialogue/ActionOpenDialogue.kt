@@ -80,7 +80,7 @@ class ActionOpenDialogue(
         // Check and record first-time interaction
         val isFirstTime = PlayerNpcAPI.recordInteraction(playerRef, store, npcId, npcName)
         if (isFirstTime) {
-            val coins = if (vaultNpcComponent.firstTimeCoins > 0) vaultNpcComponent.firstTimeCoins else 50
+            val coins = if (vaultNpcComponent.firstTimeCoins > 0) vaultNpcComponent.firstTimeCoins else 10
             if (coins > 0) {
                 EconomyAPI.deposit(targetRef, store, coins)
                 playerRef.sendMessage(
