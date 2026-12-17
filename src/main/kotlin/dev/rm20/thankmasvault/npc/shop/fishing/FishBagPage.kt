@@ -75,6 +75,18 @@ class FishBagPage(
 
                     // Apply the message to the root Group's Tooltip property
                     commandBuilder.set("$selector #HoverCatcher.TooltipText", tooltipMessage)
+
+                    eventBuilder.addEventBinding(
+                        CustomUIEventBindingType.Activating,
+                        "$selector #HoverCatcher",
+                        EventData(
+                            mapOf(
+                                FishBagEventData.ACTION to "sell_slot",
+                                FishBagEventData.SLOT_INDEX to i.toString()
+                            )
+                        ),
+                        false
+                    )
                     itemsShown++
                 }
             }
@@ -112,6 +124,14 @@ class FishBagPage(
                 // Refresh the UI so the bag appears empty
                 refreshUI(ref, store)
             }
+            return
+        }
+        if ("sell_slot" == data.action) {
+            val playerEntityRef = playerRef.reference ?: return
+            val player = store.getComponent<Player?>(playerEntityRef, Player.getComponentType()) ?: return
+            if (data.slotIndex >= 0 && FishMarket.sellFishAtSlot(player, data.slotIndex)) {
+                refreshUI(ref, store)
+            }
         }
     }
 
@@ -134,15 +154,22 @@ class FishBagPage(
     class FishBagEventData {
         var action: String? = ""
             private set
+        var slotIndex: Int = -1
+            private set
 
         companion object {
             const val ACTION: String = "Action"
+            const val SLOT_INDEX: String = "SlotIndex"
 
             val CODEC: BuilderCodec<FishBagEventData> =
                 BuilderCodec.builder(FishBagEventData::class.java, ::FishBagEventData)
                     .append(KeyedCodec(ACTION, Codec.STRING), { data, s ->
                         data.action = s ?: ""
-                    }, { data -> data.action }).add().build()
+                    }, { data -> data.action }).add()
+                    .append(KeyedCodec(SLOT_INDEX, Codec.STRING), { data, s ->
+                        data.slotIndex = s?.toIntOrNull() ?: -1
+                    }, { data -> data.slotIndex.toString() }).add()
+                    .build()
         }
     }
 }

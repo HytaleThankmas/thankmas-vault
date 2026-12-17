@@ -42,20 +42,7 @@ object FishMarket {
 
         if (commandContext == null) {
             if (fishSold > 0) {
-                val playerRef = player.getReference() ?: return
-                val playerRef1 = playerRef.getStore().getComponent(playerRef, PlayerRef.getComponentType()) ?: return
-                val titleMessage = Message.join(Message.raw("You earned $totalEarned coins!"))
-                titleMessage.color(Color.GREEN)
-                val subtitleMessage = Message.translation("by selling $fishSold fish")
-                try {
-                    val packetHandler = playerRef1.packetHandler
-                    NotificationUtil.sendNotification(
-                        packetHandler, titleMessage, subtitleMessage, NotificationStyle.Success
-                    )
-                } catch (e: Exception) {
-                    AnglersAlmanac.LOGGER.atWarning()
-                        .log("Failed to send notification to " + playerRef1.username + ": " + e.message)
-                }
+                sendSaleNotification(player, totalEarned, fishSold)
             }
         } else {
             if (fishSold > 0) {
@@ -66,6 +53,49 @@ object FishMarket {
         }
 
         container.clear()
+    }
+
+    fun sellFishAtSlot(player: Player, slot: Int): Boolean {
+        val playerEntityRef = player.reference ?: return false
+        val accessor = playerEntityRef.store
+        val fishBag = accessor.getComponent(playerEntityRef, FishBagComponent.getComponentType()) ?: return false
+
+        val container = fishBag.getInventory()
+        if (slot !in 0 until container.capacity.toInt()) return false
+
+        val stack = container.getItemStack(slot.toShort()) ?: return false
+        if (stack.isEmpty) return false
+
+        val qty = stack.getQuantity()
+        val earned = getFishValue(stack, qty)
+
+        // Bypass FishBagComponent's REMOVE SlotFilter.DENY when selling from the bag
+        val transaction = container.removeItemStackFromSlot(slot.toShort(), false)
+        if (!transaction.succeeded()) return false
+
+        if (earned > 0) {
+            EconomyAPI.deposit(playerEntityRef, accessor, earned)
+        }
+        if (qty > 0) {
+            sendSaleNotification(player, earned, qty)
+        }
+        return true
+    }
+
+    private fun sendSaleNotification(player: Player, totalEarned: Int, fishSold: Int) {
+        val playerEntityRef = player.reference ?: return
+        val playerRefComponent = playerEntityRef.store.getComponent(playerEntityRef, PlayerRef.getComponentType()) ?: return
+        val titleMessage = Message.join(Message.raw("You earned $totalEarned coins!"))
+        titleMessage.color(Color.GREEN)
+        val subtitleMessage = Message.translation("by selling $fishSold fish")
+        try {
+            NotificationUtil.sendNotification(
+                playerRefComponent.packetHandler, titleMessage, subtitleMessage, NotificationStyle.Success
+            )
+        } catch (e: Exception) {
+            AnglersAlmanac.LOGGER.atWarning()
+                .log("Failed to send notification to " + playerRefComponent.username + ": " + e.message)
+        }
     }
 
     fun getFishValue(itemStack: ItemStack, qty: Int = 1): Int {
